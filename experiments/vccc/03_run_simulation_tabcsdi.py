@@ -2,8 +2,6 @@ import os
 import socket
 import argparse
 import yaml
-import time
-import csv
 from pathlib import Path
 import sys
 from pathlib import Path as _ProjectPath
@@ -146,10 +144,7 @@ def main():
     data_root, save_dir, sim_root = setup_env(data_folder)
     print(f"[{args.profile.upper()}] Environment ready.")
 
-    timing_data = []
-
     for i in range(args.start, args.end + 1):
-        start_time = time.time()
         digit = str(i).zfill(4)
         file_path = data_root / "Sample" / data_folder / f"{digit}.csv"
         save_path = save_dir / f"{digit}.parquet"
@@ -165,19 +160,6 @@ def main():
             tabcsdi_mod.impute(save_path=str(save_path))
         else:
             print(f"[{data_folder}] Result exists at {save_path}. Skipping.")
-
-        end_time = time.time()
-        iteration_time = end_time - start_time
-        timing_data.append([i, iteration_time])
-
-    if timing_data:
-        (sim_root / "time").mkdir(parents=True, exist_ok=True)
-        csv_file_path = sim_root / "time" / f"tabcsdi_{args.profile}_iteration_times_{args.start}_{args.end}.csv"
-        with open(csv_file_path, mode='w', newline='') as file:
-            writer = csv.writer(file)
-            writer.writerow(["Iteration", "Time_Seconds"])
-            writer.writerows(timing_data)
-        print(f"Saved timing data to {csv_file_path}")
 
 
 if __name__ == "__main__":

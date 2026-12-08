@@ -1,5 +1,3 @@
-# Pareto-front helpers for comparison-method tuning (base R only).
-
 add_pareto_flag <- function(df, acc = "acc_loss", dist = "dist_loss") {
   a <- df[[acc]]; d <- df[[dist]]
   df$is_pareto <- !vapply(seq_along(a), function(i)

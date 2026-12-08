@@ -1,5 +1,3 @@
-# Publish only reviewed parameters, configurations and result exports.
-# Raw records, imputed datasets, model checkpoints and generated bulk output
 *.parquet
 *.RData
 *.Rdata
@@ -58,24 +56,29 @@ save/
 *.egg-info/
 build/
 dist/
+.env
+.env.*
+.Renviron
+logs/
+.vscode/
+.idea/
 
-# Exact allowlist for reviewed reproducibility files and exports
 !/experiments/ablation/bm_configs/config_bootstrap.yaml
 !/experiments/ablation/bm_configs/config_dropout.yaml
+!/experiments/ablation/bm_configs/config_laplace.yaml
 !/experiments/ablation/bm_configs/config_none.yaml
 !/experiments/ablation/bm_configs/config_swag.yaml
 !/experiments/ablation/result_configs/config_analogbits.yaml
 !/experiments/ablation/result_configs/config_bootstrap.yaml
 !/experiments/ablation/result_configs/config_dropout.yaml
+!/experiments/ablation/result_configs/config_laplace.yaml
 !/experiments/ablation/result_configs/config_multinomial.yaml
-!/experiments/ablation/result_configs/config_multinomial_cfg.yaml
 !/experiments/ablation/result_configs/config_swag.yaml
 !/experiments/ablation/simulations/results_ANALOGBITS.RData
 !/experiments/ablation/simulations/results_BOOTSTRAP.RData
 !/experiments/ablation/simulations/results_CC.RData
 !/experiments/ablation/simulations/results_DROPOUT.RData
 !/experiments/ablation/simulations/results_MULTINOMIAL.RData
-!/experiments/ablation/simulations/results_MULTINOMIAL_CFG.RData
 !/experiments/ablation/simulations/results_SIRD_BIAS_BOXPLOT.png
 !/experiments/ablation/simulations/results_SIRD_BM_BOXPLOT.png
 !/experiments/ablation/simulations/results_SIRD_BM_BY_COVARIATE.csv
@@ -89,15 +92,10 @@ dist/
 !/experiments/ablation/simulations/results_VAL.RData
 !/experiments/ablation/tuning_configs/base_config_analogbits.yaml
 !/experiments/ablation/tuning_configs/base_config_multinomial.yaml
-!/experiments/ablation/tuning_configs/base_config_multinomial_cfg.yaml
 !/experiments/ablation/tuning_configs/base_config_multinomial_swag.yaml
 !/experiments/ablation/tuning_configs/base_config_multinomial_swag_epochs.yaml
 !/experiments/ablation/tuning_results/analogbits_tuning_results.csv
 !/experiments/ablation/tuning_results/analogbits_tuning_results_importance.csv
-!/experiments/ablation/tuning_results/multinomial_cfg_tuning_results.csv
-!/experiments/ablation/tuning_results/multinomial_cfg_tuning_results_importance.csv
-!/experiments/ablation/tuning_results/multinomial_cond_drop_epochs_tuning_results.csv
-!/experiments/ablation/tuning_results/multinomial_cond_drop_epochs_tuning_results_importance.csv
 !/experiments/ablation/tuning_results/multinomial_epochs_tuning_results.csv
 !/experiments/ablation/tuning_results/multinomial_epochs_tuning_results_importance.csv
 !/experiments/ablation/tuning_results/multinomial_swag_epochs_tuning_results.csv
@@ -110,10 +108,8 @@ dist/
 !/experiments/nutrition/comparisons_tuning/gain/base_config_gain_epoch.yaml
 !/experiments/nutrition/comparisons_tuning/gain/gain_epoch_tuning_results.csv
 !/experiments/nutrition/comparisons_tuning/gain/gain_epoch_tuning_results_importance.csv
-!/experiments/nutrition/comparisons_tuning/gain/gain_epoch_tuning_time.csv
 !/experiments/nutrition/comparisons_tuning/gain/gain_tuning_results.csv
 !/experiments/nutrition/comparisons_tuning/gain/gain_tuning_results_importance.csv
-!/experiments/nutrition/comparisons_tuning/gain/gain_tuning_time.csv
 !/experiments/nutrition/comparisons_tuning/mice/mice_tuning_results.csv
 !/experiments/nutrition/comparisons_tuning/mice/rf_tuning_results.csv
 !/experiments/nutrition/comparisons_tuning/mixgb/mixgb_tuning_results.csv
@@ -122,15 +118,14 @@ dist/
 !/experiments/nutrition/comparisons_tuning/tabcsdi/base_config_tabcsdi_epochs.yaml
 !/experiments/nutrition/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_results.csv
 !/experiments/nutrition/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_results_importance.csv
-!/experiments/nutrition/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_time.csv
 !/experiments/nutrition/comparisons_tuning/tabcsdi/tabcsdi_tuning_results.csv
 !/experiments/nutrition/comparisons_tuning/tabcsdi/tabcsdi_tuning_results_importance.csv
-!/experiments/nutrition/comparisons_tuning/tabcsdi/tabcsdi_tuning_time.csv
 !/experiments/nutrition/data/Config/best_config_gain.yaml
 !/experiments/nutrition/data/Config/best_config_mice.rds
 !/experiments/nutrition/data/Config/best_config_mixgb.rds
 !/experiments/nutrition/data/Config/best_config_rf.rds
-!/experiments/nutrition/data/Config/best_config_sird.yaml
+!/experiments/nutrition/data/Config/best_config_sird_bootstrap.yaml
+!/experiments/nutrition/data/Config/best_config_sird_laplace.yaml
 !/experiments/nutrition/data/Config/best_config_tabcsdi.yaml
 !/experiments/nutrition/data/params/calibrCoeff.RData
 !/experiments/nutrition/data/params/data_generation_seed.RData
@@ -164,9 +159,6 @@ dist/
 !/experiments/nutrition/simulations/results/results_SBP_TABCSDI.RData
 !/experiments/nutrition/simulations/results/results_SBP_UNVAL.RData
 !/experiments/nutrition/simulations/results/results_SBP_VAL.RData
-!/experiments/nutrition/simulations/results/results_TIMES.RData
-!/experiments/nutrition/simulations/results/results_TIMES.csv
-!/experiments/nutrition/simulations/results/runtime_comparison.pdf
 !/experiments/nutrition/simulations/results/simI_focal_pctbias.pdf
 !/experiments/nutrition/simulations/results/simI_focal_pctbias.png
 !/experiments/nutrition/simulations/results/simI_phase1cov_binomial_pctbias.pdf
@@ -177,14 +169,16 @@ dist/
 !/experiments/nutrition/simulations/results/tables/tab_appc_nutri_Binomial.tex
 !/experiments/nutrition/simulations/results/tables/tab_appc_nutri_Gaussian.tex
 !/experiments/nutrition/simulations/results/tables/tab_sird_rank_nutri.tex
+!/experiments/runtime_benchmark/runtime_cpu_cuda_results.csv
+!/experiments/runtime_benchmark/runtime_dl_comparators_results.csv
+!/experiments/runtime_benchmark/runtime_laplace_1pass_results.csv
+!/experiments/runtime_benchmark/runtime_r_comparators_results.csv
 !/experiments/survival/comparisons_tuning/gain/base_config_gain.yaml
 !/experiments/survival/comparisons_tuning/gain/base_config_gain_epoch.yaml
 !/experiments/survival/comparisons_tuning/gain/gain_epoch_tuning_results.csv
 !/experiments/survival/comparisons_tuning/gain/gain_epoch_tuning_results_importance.csv
-!/experiments/survival/comparisons_tuning/gain/gain_epoch_tuning_time.csv
 !/experiments/survival/comparisons_tuning/gain/gain_tuning_results.csv
 !/experiments/survival/comparisons_tuning/gain/gain_tuning_results_importance.csv
-!/experiments/survival/comparisons_tuning/gain/gain_tuning_time.csv
 !/experiments/survival/comparisons_tuning/mice/mice_tuning_results.csv
 !/experiments/survival/comparisons_tuning/mice/rf_tuning_results.csv
 !/experiments/survival/comparisons_tuning/mixgb/mixgb_tuning_results.csv
@@ -193,15 +187,14 @@ dist/
 !/experiments/survival/comparisons_tuning/tabcsdi/base_config_tabcsdi_epochs.yaml
 !/experiments/survival/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_results.csv
 !/experiments/survival/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_results_importance.csv
-!/experiments/survival/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_time.csv
 !/experiments/survival/comparisons_tuning/tabcsdi/tabcsdi_tuning_results.csv
 !/experiments/survival/comparisons_tuning/tabcsdi/tabcsdi_tuning_results_importance.csv
-!/experiments/survival/comparisons_tuning/tabcsdi/tabcsdi_tuning_time.csv
 !/experiments/survival/data/Config/best_config_gain.yaml
 !/experiments/survival/data/Config/best_config_mice.rds
 !/experiments/survival/data/Config/best_config_mixgb.rds
 !/experiments/survival/data/Config/best_config_rf.rds
-!/experiments/survival/data/Config/best_config_sird.yaml
+!/experiments/survival/data/Config/best_config_sird_bootstrap.yaml
+!/experiments/survival/data/Config/best_config_sird_laplace.yaml
 !/experiments/survival/data/Config/best_config_tabcsdi.yaml
 !/experiments/survival/data/params/covarInfo.RData
 !/experiments/survival/data/params/data_generation_seed.RData
@@ -231,9 +224,6 @@ dist/
 !/experiments/survival/simulations/results/results_SampleOE_SIRD.RData
 !/experiments/survival/simulations/results/results_SampleOE_UNVAL.RData
 !/experiments/survival/simulations/results/results_SampleOE_VAL.RData
-!/experiments/survival/simulations/results/results_TIMES.RData
-!/experiments/survival/simulations/results/results_TIMES.csv
-!/experiments/survival/simulations/results/runtime_comparison.pdf
 !/experiments/survival/simulations/results/surv_categorical_phase2_pctbias.pdf
 !/experiments/survival/simulations/results/surv_categorical_phase2_pctbias.png
 !/experiments/survival/simulations/results/surv_continuous_phase2_pctbias.pdf
@@ -245,14 +235,23 @@ dist/
 !/experiments/survival/simulations/results/tables/tab_appc_surv_SampleE.tex
 !/experiments/survival/simulations/results/tables/tab_appc_surv_SampleOE.tex
 !/experiments/survival/simulations/results/tables/tab_sird_rank_surv.tex
+!/experiments/val50_interaction/nutrition/data/Config/best_config_mixgb.rds
+!/experiments/val50_interaction/nutrition/data/Config/best_config_rf.rds
+!/experiments/val50_interaction/nutrition/data/params/data_sampling_seed.RData
+!/experiments/val50_interaction/nutrition/simulations/results/comparison_5pct_vs_50pct.csv
+!/experiments/val50_interaction/nutrition/simulations/results/results_COMBINED.RData
+!/experiments/val50_interaction/survival/data/Config/best_config_mixgb.rds
+!/experiments/val50_interaction/survival/data/Config/best_config_rf.rds
+!/experiments/val50_interaction/survival/data/params/data_sampling_seed.RData
+!/experiments/val50_interaction/survival/simulations/results/comparison_5pct_vs_50pct.csv
+!/experiments/val50_interaction/survival/simulations/results/results_COMBINED.RData
+!/experiments/val50_interaction/survival/simulations/results/sird_5pct_vs_50pct.csv
 !/experiments/vccc/comparisons_tuning/gain/base_config_gain.yaml
 !/experiments/vccc/comparisons_tuning/gain/base_config_gain_epoch.yaml
 !/experiments/vccc/comparisons_tuning/gain/gain_epoch_tuning_results.csv
 !/experiments/vccc/comparisons_tuning/gain/gain_epoch_tuning_results_importance.csv
-!/experiments/vccc/comparisons_tuning/gain/gain_epoch_tuning_time.csv
 !/experiments/vccc/comparisons_tuning/gain/gain_tuning_results.csv
 !/experiments/vccc/comparisons_tuning/gain/gain_tuning_results_importance.csv
-!/experiments/vccc/comparisons_tuning/gain/gain_tuning_time.csv
 !/experiments/vccc/comparisons_tuning/mice/mice_tuning_results.csv
 !/experiments/vccc/comparisons_tuning/mice/rf_tuning_results.csv
 !/experiments/vccc/comparisons_tuning/mixgb/mixgb_tuning_results.csv
@@ -261,15 +260,14 @@ dist/
 !/experiments/vccc/comparisons_tuning/tabcsdi/base_config_tabcsdi_epochs.yaml
 !/experiments/vccc/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_results.csv
 !/experiments/vccc/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_results_importance.csv
-!/experiments/vccc/comparisons_tuning/tabcsdi/tabcsdi_epoch_tuning_time.csv
 !/experiments/vccc/comparisons_tuning/tabcsdi/tabcsdi_tuning_results.csv
 !/experiments/vccc/comparisons_tuning/tabcsdi/tabcsdi_tuning_results_importance.csv
-!/experiments/vccc/comparisons_tuning/tabcsdi/tabcsdi_tuning_time.csv
 !/experiments/vccc/data/Config/best_config_gain.yaml
 !/experiments/vccc/data/Config/best_config_mice.rds
 !/experiments/vccc/data/Config/best_config_mixgb.rds
 !/experiments/vccc/data/Config/best_config_rf.rds
-!/experiments/vccc/data/Config/best_config_sird.yaml
+!/experiments/vccc/data/Config/best_config_sird_bootstrap.yaml
+!/experiments/vccc/data/Config/best_config_sird_laplace.yaml
 !/experiments/vccc/data/Config/best_config_tabcsdi.yaml
 !/experiments/vccc/data/params/data_sampling_seed.RData
 !/experiments/vccc/simulations/results/Summary_Table.csv
@@ -283,11 +281,8 @@ dist/
 !/experiments/vccc/simulations/results/results_RF.RData
 !/experiments/vccc/simulations/results/results_SIRD.RData
 !/experiments/vccc/simulations/results/results_TABCSDI.RData
-!/experiments/vccc/simulations/results/results_TIMES.RData
-!/experiments/vccc/simulations/results/results_TIMES.csv
 !/experiments/vccc/simulations/results/results_UNVAL.RData
 !/experiments/vccc/simulations/results/results_VAL.RData
-!/experiments/vccc/simulations/results/runtime_comparison.pdf
 !/experiments/vccc/simulations/results/summary_metrics.pdf
 !/experiments/vccc/simulations/results/tables/tab_appc_vccc_COX.tex
 !/experiments/vccc/simulations/results/tables/tab_appc_vccc_LM.tex
@@ -300,7 +295,7 @@ dist/
 !/experiments/vccc/simulations/results/vccc_gaussian_pctbias.pdf
 !/experiments/vccc/simulations/results/vccc_gaussian_pctbias.png
 
-# Clinical records and completed/imputed patient datasets must remain excluded
+# Keep VCCC patient records and completed imputations out of version control.
 /experiments/vccc/data/**
 !/experiments/vccc/data/Config/
 !/experiments/vccc/data/params/
@@ -308,7 +303,8 @@ dist/
 !/experiments/vccc/data/Config/best_config_mice.rds
 !/experiments/vccc/data/Config/best_config_mixgb.rds
 !/experiments/vccc/data/Config/best_config_rf.rds
-!/experiments/vccc/data/Config/best_config_sird.yaml
+!/experiments/vccc/data/Config/best_config_sird_bootstrap.yaml
+!/experiments/vccc/data/Config/best_config_sird_laplace.yaml
 !/experiments/vccc/data/Config/best_config_tabcsdi.yaml
 !/experiments/vccc/data/params/data_sampling_seed.RData
 /experiments/vccc/simulations/**
@@ -325,11 +321,8 @@ dist/
 !/experiments/vccc/simulations/results/results_RF.RData
 !/experiments/vccc/simulations/results/results_SIRD.RData
 !/experiments/vccc/simulations/results/results_TABCSDI.RData
-!/experiments/vccc/simulations/results/results_TIMES.RData
-!/experiments/vccc/simulations/results/results_TIMES.csv
 !/experiments/vccc/simulations/results/results_UNVAL.RData
 !/experiments/vccc/simulations/results/results_VAL.RData
-!/experiments/vccc/simulations/results/runtime_comparison.pdf
 !/experiments/vccc/simulations/results/summary_metrics.pdf
 !/experiments/vccc/simulations/results/tables/tab_appc_vccc_COX.tex
 !/experiments/vccc/simulations/results/tables/tab_appc_vccc_LM.tex
@@ -341,3 +334,12 @@ dist/
 !/experiments/vccc/simulations/results/vccc_cox_pctbias.png
 !/experiments/vccc/simulations/results/vccc_gaussian_pctbias.pdf
 !/experiments/vccc/simulations/results/vccc_gaussian_pctbias.png
+
+# Keep per-replicate imputation outputs out of version control.
+/experiments/ablation/simulations/*/
+/experiments/nutrition/simulations/*/
+!/experiments/nutrition/simulations/results/
+/experiments/survival/simulations/*/
+!/experiments/survival/simulations/results/
+/experiments/val50_interaction/*/simulations/*/
+!/experiments/val50_interaction/*/simulations/results/

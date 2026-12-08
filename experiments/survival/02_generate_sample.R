@@ -28,7 +28,7 @@ generateSample <- function(data, proportion, seed, p2vars){
   ids_by_str <- split(seq_len(nRow), strata)
   balanced_ind <- unlist(lapply(names(ids_by_str), function(i){
     if (table(strata)[i] < per_strat){
-      return (ids_by_str[[i]]) # Sample everyone if insufficient
+      return (ids_by_str[[i]])
     }else{
       return (sample(ids_by_str[[i]], per_strat))
     }
@@ -100,7 +100,6 @@ for (i in 1:replicate){
 
 
 
-# Outcome not included as p2_vars
 lapply(c("dplyr", "survival"), require, character.only = T)
 source("00_utils_functions.R")
 generateSample <- function(data, proportion, seed, p2vars){
@@ -131,7 +130,7 @@ generateSample <- function(data, proportion, seed, p2vars){
   ids_by_str <- split(seq_len(nRow), strata)
   balanced_ind <- unlist(lapply(names(ids_by_str), function(i){
     if (table(strata)[i] < per_strat){
-      return (ids_by_str[[i]]) # Sample everyone if insufficient
+      return (ids_by_str[[i]])
     }else{
       return (sample(ids_by_str[[i]], per_strat))
     }

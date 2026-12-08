@@ -2,8 +2,6 @@ import os
 import argparse
 import yaml
 import sys
-import time
-import csv
 from pathlib import Path
 
 from pathlib import Path as _ProjectPath
@@ -138,10 +136,7 @@ def main():
 
     print(f"Local Mode: processing indices {start_idx} to {end_idx - 1}")
 
-    timing_data = []
-
     for i in range(start_idx, end_idx):
-        start_time = time.time()
         digit = str(i).zfill(4)
         file_path = data_root / "Sample" / data_folder / f"{digit}.csv"
         save_path = save_dir / f"{digit}.parquet"
@@ -159,17 +154,6 @@ def main():
         tabcsdi_mod = TabCSDI(base_config, data_info)
         tabcsdi_mod.fit(str(file_path))
         tabcsdi_mod.impute(save_path=str(save_path))
-
-        end_time = time.time()
-        timing_data.append([i, end_time - start_time])
-
-    time_dir = Path("./simulations/time")
-    time_dir.mkdir(parents=True, exist_ok=True)
-    csv_file_path = time_dir / f"tabcsdi_{args.profile}_iteration_times_{start_idx}_{end_idx - 1}.csv"
-    with open(csv_file_path, mode="w", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(["Iteration", "Time_Seconds"])
-        writer.writerows(timing_data)
 
 
 if __name__ == "__main__":

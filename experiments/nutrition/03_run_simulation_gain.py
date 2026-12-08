@@ -134,11 +134,6 @@ def main():
     data_root, save_dir = setup_env(output_dir)
     print(f"[{args.profile.upper()}] Save directory ready: {save_dir}")
 
-    import time
-    import csv
-
-    timing_data = []
-
     start_idx = 1
     end_idx = 501
     task_id = 1
@@ -157,7 +152,6 @@ def main():
         print(f"SLURM Array Mode: Task ID {task_id}, processing indices {start_idx} to {end_idx - 1}")
 
     for i in range(start_idx, end_idx):
-        start_time = time.time()
         digit = str(i).zfill(4)
         file_path = data_root / "Sample" / data_folder / f"{digit}.csv"
         save_path = save_dir / f"{digit}.parquet"
@@ -171,17 +165,6 @@ def main():
         gain_mod = GAIN(base_config, data_info)
         gain_mod.fit(str(file_path))
         gain_mod.impute(save_path=str(save_path))
-
-        end_time = time.time()
-        iteration_time = end_time - start_time
-        timing_data.append([i, iteration_time])
-
-    os.makedirs("./simulations/time", exist_ok=True)
-    csv_file_path = f"./simulations/time/gain_{args.profile}_iteration_times_task_{task_id}.csv"
-    with open(csv_file_path, mode='w', newline='') as file:
-        writer = csv.writer(file)
-        writer.writerow(["Iteration", "Time_Seconds"])
-        writer.writerows(timing_data)
 
 if __name__ == "__main__":
     main()

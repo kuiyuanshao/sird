@@ -55,30 +55,25 @@ configs <- readRDS("./data/Config/best_config_rf.rds")
 
 do_mice <- function(dat, nm, digit, best_config) {
 current_sampsize <- ceiling(best_config$sampsize_ratio * nrow(dat))
-  tm <- system.time({
-    mice_imp <- tryCatch(
-        mice(
-          data = dat,
-          m = 20,
-          method = "rf",
-          ntree = best_config$ntree,
-          mtry = best_config$mtry,
-          min.node.size = best_config$nodesize,
-          sample.fraction = best_config$sampsize_ratio,
-          num.threads = 8,
-          maxit = 5,
-          printFlag = TRUE,
-          remove.collinear = FALSE
-        ),
-        error = identity
-      )
-  })
-  cat(sprintf("System time: user=%.3fs sys=%.3fs elapsed=%.3fs\n",
-                  tm[["user.self"]], tm[["sys.self"]], tm[["elapsed"]]))
+  mice_imp <- tryCatch(
+      mice(
+        data = dat,
+        m = 20,
+        method = "rf",
+        ntree = best_config$ntree,
+        mtry = best_config$mtry,
+        min.node.size = best_config$nodesize,
+        sample.fraction = best_config$sampsize_ratio,
+        num.threads = 8,
+        maxit = 5,
+        printFlag = TRUE,
+        remove.collinear = FALSE
+      ),
+      error = identity
+    )
 
   save_file <- file.path(sim_root, nm, "rf", paste0(digit, ".RData"))
   save(mice_imp, file = save_file, compress = "xz", compression_level = 6)
-  return(tm[["elapsed"]])
 }
 
 process_design <- function(design_name, digit, complete_data) {
@@ -93,13 +88,10 @@ process_design <- function(design_name, digit, complete_data) {
       mutate(across(all_of(data_info$cat_vars), as.factor),
              across(all_of(data_info$num_vars), safe_numeric))
 
-    elapsed_time <- do_mice(samp, design_name, digit, configs)
-    return(data.frame(Design = design_name, Replicate = as.integer(digit), Time_Seconds = elapsed_time, stringsAsFactors = FALSE))
+    do_mice(samp, design_name, digit, configs)
   }
   return(NULL)
 }
-
-timing_records <- list()
 
 for (i in first_rep:last_rep) {
   digit <- stringr::str_pad(i, 4, pad = "0")
@@ -108,40 +100,24 @@ for (i in first_rep:last_rep) {
   load(file.path("./data/True", paste0(digit, ".RData")))
 
   if (sampling_design %in% c("SRS", "All")) {
-    res <- process_design("SRS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("SRS", digit, data)
   }
   if (sampling_design %in% c("RS", "All")) {
-    res <- process_design("RS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("RS", digit, data)
   }
   if (sampling_design %in% c("WRS", "All")) {
-    res <- process_design("WRS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("WRS", digit, data)
   }
   if (sampling_design %in% c("SFS", "All")) {
-    res <- process_design("SFS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("SFS", digit, data)
   }
   if (sampling_design %in% c("ODS_TAIL", "All")) {
-    res <- process_design("ODS_TAIL", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("ODS_TAIL", digit, data)
   }
   if (sampling_design %in% c("Neyman_ODS", "All")) {
-    res <- process_design("Neyman_ODS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Neyman_ODS", digit, data)
   }
   if (sampling_design %in% c("Neyman_INF", "All")) {
-    res <- process_design("Neyman_INF", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Neyman_INF", digit, data)
   }
-}
-
-if (length(timing_records) > 0) {
-  timing_df <- do.call(rbind, timing_records)
-  time_dir <- file.path(sim_root, "time")
-  dir.create(time_dir, recursive = TRUE, showWarnings = FALSE)
-  csv_file <- file.path(time_dir, sprintf("rf_iteration_times_task_%d.csv", task_id))
-  write.csv(timing_df, file = csv_file, row.names = FALSE)
-  cat(sprintf("Saved timing data to %s\n", csv_file))
 }

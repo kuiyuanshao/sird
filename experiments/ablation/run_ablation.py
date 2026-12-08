@@ -16,7 +16,7 @@ from pathlib import Path
 def setup_directories():
     is_nesi = "nesi.org.nz" in socket.getfqdn() or os.path.exists("/opt/nesi")
     base_path = Path("./simulations")
-    sub_dirs = ["MULTINOMIAL", "MULTINOMIAL_CFG", "ANALOGBITS", "SWAG", "BOOTSTRAP", "DROPOUT"]
+    sub_dirs = ["MULTINOMIAL", "ANALOGBITS", "SWAG", "BOOTSTRAP", "DROPOUT", "LAPLACE"]
     for folder in sub_dirs:
         target = base_path / folder
         target.mkdir(parents=True, exist_ok=True)
@@ -82,10 +82,6 @@ CONFIG_PROFILES = {
         "yaml_file": "./result_configs/config_multinomial.yaml",
         "output_dir": "MULTINOMIAL"
     },
-    "multinomial_cfg": {
-        "yaml_file": "./result_configs/config_multinomial_cfg.yaml",
-        "output_dir": "MULTINOMIAL_CFG"
-    },
     "analogbits": {
         "yaml_file": "./result_configs/config_analogbits.yaml",
         "output_dir": "ANALOGBITS"
@@ -101,6 +97,10 @@ CONFIG_PROFILES = {
     "bootstrap": {
         "yaml_file": "./result_configs/config_bootstrap.yaml",
         "output_dir": "BOOTSTRAP"
+    },
+    "laplace": {
+        "yaml_file": "./result_configs/config_laplace.yaml",
+        "output_dir": "LAPLACE"
     }
 }
 

@@ -3,9 +3,9 @@ ne <- new.env(); load("./simulations/results/results_COMBINED.RData", envir=ne)
 SBP <- ne$combined_resultCoeff_SBP; HTN <- ne$combined_resultCoeff_HTN
 OUT <- "./simulations/results"; dir.create(OUT, recursive=TRUE, showWarnings=FALSE)
 
-fig_methods <- c("CC","MICE-PMM","MICE-RF","MIXGB","TABCSDI","GAIN","RAKING","SIRD")
-method_disp <- c(CC="CC","MICE-PMM"="MICE-PMM","MICE-RF"="MICE-RF",MIXGB="MIXGB",TABCSDI="TabCSDI",GAIN="GAIN",RAKING="RAKING",SIRD="SIRD")
-mlev <- unname(method_disp[fig_methods]); face_vec <- ifelse(mlev %in% c("SIRD"),"bold","plain")
+fig_methods <- c("CC","MICE-PMM","MICE-RF","MIXGB","TABCSDI","GAIN","RAKING","SIRD","SIRD_LAPLACE")
+method_disp <- c(CC="CC","MICE-PMM"="MICE-PMM","MICE-RF"="MICE-RF",MIXGB="MIXGB",TABCSDI="TabCSDI",GAIN="GAIN",RAKING="RAKING",SIRD="SIRD",SIRD_LAPLACE="SIRD-Laplace")
+mlev <- unname(method_disp[fig_methods]); face_vec <- ifelse(mlev %in% c("SIRD", "SIRD-Laplace"),"bold","plain")
 design_disp <- c(SRS="SRS",RS="RS",WRS="WRS",ODS_TAIL="ODS-Tail",NEYMAN_ODS="Neyman-ODS",SFS="SFS",NEYMAN_INF="Neyman-IF")
 dlev <- c("SRS","RS","WRS","ODS-Tail","Neyman-ODS","SFS","Neyman-IF")
 design_cols <- c("SRS"="#999999","RS"="#A6CEE3","WRS"="#1F78B4","ODS-Tail"="#B2DF8A","Neyman-ODS"="#33A02C","SFS"="#FDBF6F","Neyman-IF"="#FF7F00")

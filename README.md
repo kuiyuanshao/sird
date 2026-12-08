@@ -2,7 +2,7 @@
 
 Sample Imputation via Conditional Residual Denoising Diffusion Networks for regression inference under two-phase sampling.
 This repository contains the method, simulation studies, a clinical case study,
-ablation experiments and curated results for the SIRD paper.
+ablation experiments and selected results for the SIRD paper.
 
 ## Layout
 
@@ -18,13 +18,12 @@ ablation experiments and curated results for the SIRD paper.
 
 ## Experiments
 
-The numbered scripts within each study cover data preparation, validation sampling,
-method runs, estimate extraction, summaries, figures and tables. The
-`03_run_simulation_sird.py` script runs SIRD; other `03_run_simulation_*`
-scripts run the comparators. Slurm submission scripts accompany the runners.
-Each study retains its tuning scripts, selected configurations and sampling seeds.
+The numbered scripts cover data preparation, validation sampling, imputation,
+and result extraction. Each study has separate SIRD runners for bootstrap
+(`03_run_simulation_sird_bootstrap.py`) and Laplace MI
+(`03_run_simulation_sird_laplace.py`), with matching Slurm scripts.
 
-Comparators include MICE-PMM, MICE-RF, mixgb, generalized raking, GAIN and TabCSDI,
+Comparators include MICE-PMM, MICE-RF, mixgb, generalised raking, GAIN and TabCSDI,
 with validated-data, unvalidated-data, complete-case and IPW analyses where implemented.
 The nutrition study also retains its oracle runner.
 
@@ -34,18 +33,22 @@ The nutrition study also retains its oracle runner.
 python -m pip install -e .
 ```
 
-The analysis pipeline uses R; package setup scripts are provided within each study.
-Run study scripts with that study directory as the working directory. Run ablation
-scripts from `experiments/ablation`, and comparator tuning scripts from their own
-subdirectories. Slurm resources and environment modules should be adapted to the
-cluster; Python job scripts use `VIRTUAL_ENV_PATH` to locate the environment.
+Each study provides an R package setup script. Run study scripts from their
+study directory, ablations from `experiments/ablation`, and comparator tuning
+scripts from their respective subdirectories. On NeSI, CPU Python Slurm scripts
+default to `/nesi/nobackup/uoa04264/sird-laplace-venv`. Set `VIRTUAL_ENV_PATH`
+to use another environment. The GPU tuning script requires `VIRTUAL_ENV_PATH`
+to point to a CUDA-enabled Python environment.
+
+From the Nutrition study directory, run `Rscript 04_retrieve_estimates.R
+sird_laplace` to extract the available Laplace imputations. Rerunning the
+command fills missing `Design` and `ID` pairs in the existing SBP and HTN
+result files. Run `Rscript 05_generate_results.R` to refresh the summary.
 
 ## Results
 
-Each study's `simulations/results/` directory contains the available results for
-SIRD and its comparators. Method rows and exported table columns are restricted
-to this paper. Ablation results are retained with the ablation experiments.
-See [result availability](docs/results.md) for the available exports and reproduction limits.
+Each study's `simulations/results/` directory contains selected result exports.
+Source datasets and completed imputations are required to regenerate analyses.
 
 ## License
 

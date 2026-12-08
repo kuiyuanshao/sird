@@ -61,20 +61,15 @@ process_design <- function(design_name, digit, complete_data) {
     samp <- read.csv(file.path("./data/Sample", design_name, paste0(digit, ".csv")))
     samp <- match_types(samp, complete_data)
 
-    tm <- system.time({
-      rakingest <- list(
-        sbp = calibrateFun(samp, design = design_name, outcome = "sbp"),
-        hypertension = calibrateFun(samp, design = design_name, outcome = "hypertension")
-      )
-    })
+    rakingest <- list(
+      sbp = calibrateFun(samp, design = design_name, outcome = "sbp"),
+      hypertension = calibrateFun(samp, design = design_name, outcome = "hypertension")
+    )
 
     save(rakingest, file = out_path, compress = "xz", compression_level = 6)
-    return(data.frame(Design = design_name, Replicate = as.integer(digit), Time_Seconds = tm[["elapsed"]], stringsAsFactors = FALSE))
   }
   return(NULL)
 }
-
-timing_records <- list()
 
 for (i in first_rep:last_rep) {
   digit <- stringr::str_pad(i, 4, pad = "0")
@@ -83,40 +78,24 @@ for (i in first_rep:last_rep) {
   load(file.path("./data/True", paste0(digit, ".RData")))
 
   if (sampling_design %in% c("SRS", "All")) {
-    res <- process_design("SRS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("SRS", digit, data)
   }
   if (sampling_design %in% c("RS", "All")) {
-    res <- process_design("RS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("RS", digit, data)
   }
   if (sampling_design %in% c("WRS", "All")) {
-    res <- process_design("WRS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("WRS", digit, data)
   }
   if (sampling_design %in% c("SFS", "All")) {
-    res <- process_design("SFS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("SFS", digit, data)
   }
   if (sampling_design %in% c("ODS_TAIL", "All")) {
-    res <- process_design("ODS_TAIL", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("ODS_TAIL", digit, data)
   }
   if (sampling_design %in% c("Neyman_ODS", "All")) {
-    res <- process_design("Neyman_ODS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Neyman_ODS", digit, data)
   }
   if (sampling_design %in% c("Neyman_INF", "All")) {
-    res <- process_design("Neyman_INF", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Neyman_INF", digit, data)
   }
-}
-
-if (length(timing_records) > 0) {
-  timing_df <- do.call(rbind, timing_records)
-  time_dir <- file.path(sim_root, "time")
-  dir.create(time_dir, recursive = TRUE, showWarnings = FALSE)
-  csv_file <- file.path(time_dir, sprintf("raking_iteration_times_task_%d.csv", task_id))
-  write.csv(timing_df, file = csv_file, row.names = FALSE)
-  cat(sprintf("Saved timing data to %s\n", csv_file))
 }

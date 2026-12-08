@@ -14,7 +14,7 @@ diffusion:
   num_steps: 60
   schedule: "quad"
   mixed: True
-  token_emb_dim: 1 # refers to tokenizer
+  token_emb_dim: 1
 
 model:
   task: onehot

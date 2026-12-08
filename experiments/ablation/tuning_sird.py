@@ -94,15 +94,6 @@ CONFIG_PROFILES = {
             "epochs": ("cat", [2500, 5000, 10000, 15000, 20000])
         }
     },
-    "multinomial_cfg": {
-        "yaml_file": "./tuning_configs/base_config_multinomial_cfg.yaml",
-        "output_csv": "./tuning_results/multinomial_cfg_tuning_results.csv",
-        "tuning_grid": {
-            "cond_drop_prob": ("float", 0.05, 0.2),
-            "cfg_scale_num": ("float", 1, 2),
-            "cfg_scale_cat": ("float", 1, 2),
-        }
-    },
     "multinomial_swag": {
         "yaml_file": "./tuning_configs/base_config_multinomial_swag.yaml",
         "output_csv": "./tuning_results/multinomial_swag_tuning_results.csv",

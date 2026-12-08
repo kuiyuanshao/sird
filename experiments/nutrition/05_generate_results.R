@@ -1,8 +1,9 @@
 lapply(c("ggplot2", "dplyr", "tidyr", "stringr"), require, character.only = TRUE)
 source("00_utils_functions.R")
 
-methods <- c("VAL", "UNVAL", "CC", "MICE-PMM", "MICE-RF", "MIXGB", "RAKING", "SIRD", "TABCSDI", "GAIN")
-designs_order <- toupper(c("SRS", "RS", "WRS", "SFS", "ODS_TAIL", "Neyman_ODS", "Neyman_INF"))
+methods <- c("VAL", "UNVAL", "CC", "IPW", "MICE-PMM", "MICE-RF", "MIXGB", "RAKING", "SIRD", "SIRD_LAPLACE", "TABCSDI", "GAIN")
+designs_order <- toupper(c("SRS", "RS", "WRS", "SFS", "ODS_TAIL", "Neyman_ODS", "Neyman_INF",
+                           "TRUE", "Neyman_ODS_UNVAL", "Neyman_INF_UNVAL"))
 vars_vec <- c("Intercept", "ln_na_true", "c_age", "c_bmi", "high_chol", "usborn", "female", "bkg_pr", "bkg_o", "ln_na_true:c_age")
 
 load("./simulations/results/results_COMBINED.RData")
@@ -36,7 +37,6 @@ process_metrics <- function(coeff_df, se_df, ci_df, truth_long) {
   rmse_res <- coeff_long %>%
     group_by(Design, Method, Covariate) %>%
     summarise(RMSE = sqrt(mean(Raw_Bias^2, na.rm = TRUE)),
-              # Rel_RMSE is scale-free (% of true coef), so averageable across covariates.
               Rel_RMSE = sqrt(mean(Raw_Bias^2, na.rm = TRUE)) / abs(first(Truth)) * 100,
               .groups = "drop")
 
@@ -90,7 +90,7 @@ process_metrics <- function(coeff_df, se_df, ci_df, truth_long) {
     pivot_longer(cols = all_of(vars_vec), names_to = "Covariate", values_to = "ModelSE") %>%
     mutate(ModelSE = as.numeric(ModelSE), Covariate = as.character(Covariate))
 
-  mean_se <- se_long %>%                                   # mean model-based SE (Mean SE)
+  mean_se <- se_long %>%
     group_by(Design, Method, Covariate) %>%
     summarise(Mean_SE = mean(ModelSE, na.rm = TRUE), .groups = "drop") %>%
     mutate(Method = factor(Method, levels = methods),

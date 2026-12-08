@@ -1,10 +1,3 @@
-## 07_generate_tables.R -- LaTeX result tables for Survival simulation (survival / Cox).
-## Run from experiments/survival. Emits to ./simulations/results/tables/:
-##   tab_appc_surv_SampleE.tex, tab_appc_surv_SampleOE.tex      (Appendix C)
-## Reads ./simulations/results/results_COMBINED.RData (six objects combined_result*_{SampleE,SampleOE}).
-## Estimates are hazard ratios exp(coef); truth is the empirical mean of the VAL fit. cox = TRUE
-## routes the SE-ratio empirical SE and the bias-corrected oracle coverage to the log scale.
-## Shared engine: ../R/table_functions.R.
 suppressMessages(library(dplyr))
 .core <- getwd()
 while (!file.exists(file.path(.core, "R", "table_functions.R")) && dirname(.core) != .core) .core <- dirname(.core)
@@ -21,8 +14,11 @@ design_disp <- c(SRS = "SRS", BALANCE = "Balanced", NEYMAN = "Neyman-IF")
 
 cells <- function(type) {
   co <- e[[paste0("combined_resultCoeff_", type)]]
-  val <- co[normalise_method(co$Method) == "VAL", , drop = FALSE]        # truth = mean VAL fit
-  truth <- setNames(vapply(vars, function(v) mean(finite_or_na(val[[v]]), na.rm = TRUE), numeric(1)), vars)
+  val <- co[normalise_method(co$Method) == "VAL", , drop = FALSE]
+  truth <- setNames(vapply(vars, function(v) {
+    x <- finite_or_na(val[[v]])
+    mean(log(x[x > 0]), na.rm = TRUE)
+  }, numeric(1)), vars)
   summarise_wide(co, e[[paste0("combined_resultStdError_", type)]], e[[paste0("combined_resultCI_", type)]],
                  vars, truth, type, designs, unval_design = "UNVAL", cox = TRUE)
 }
@@ -45,7 +41,7 @@ appc_map[[INT]] <- "Age:Insulin"
 
 CAPX <- "SIRD and comparator performance across analysis settings."
 cat("Generating Survival simulation tables\n")
-allcells <- rbind(cells_E, cells_OE)     # rank pools the 6 type x design combinations
+allcells <- rbind(cells_E, cells_OE)
 write_table(rank_table(allcells, rank_groups, "tab:sird_rank_surv", CAPX, methods_order), OUT, "tab_sird_rank_surv.tex")
 write_table(appc_table(cells_E, appc_map, appc_order, designs, design_disp, "tab:appc_surv_SampleE", CAPX), OUT, "tab_appc_surv_SampleE.tex")
 write_table(appc_table(cells_OE, appc_map, appc_order, designs, design_disp, "tab:appc_surv_SampleOE", CAPX), OUT, "tab_appc_surv_SampleOE.tex")

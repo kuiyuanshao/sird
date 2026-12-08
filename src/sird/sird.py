@@ -1,15 +1,18 @@
 import torch
 import torch.nn.functional as F
 import os, sys, numpy as np, pandas as pd
+from secrets import randbits
+from time import perf_counter
 from torch.optim import SGD, AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader, TensorDataset
 from tqdm import tqdm
 from scipy.linalg import block_diag
-from sklearn.neighbors import NearestNeighbors
 
 from .networks import SIRD_NET
 from .swag import SWAG
+from .laplace_mi import LaplaceMI
+from .laplace_subnet import select_categorical_subnet
 from .data_transformer import DataTransformer
 
 import warnings
@@ -38,19 +41,16 @@ class SIRD:
 
         self.num_steps = diffusion_cfg.get("num_steps", 30)
         self.sum_scale = torch.tensor(diffusion_cfg.get("sum_scale", 0.01)).to(self.device)
-        self.task = diffusion_cfg.get("task", "Res-N")
         self.discrete = diffusion_cfg.get("discrete", "Multinomial")
 
         self.mi_approx = sample_cfg.get("mi_approx", None)
         self.m = sample_cfg.get("m", 5)
         self.num_train_mods = self.m if self.mi_approx == "BOOTSTRAP" else 1
-        self.pmm = sample_cfg.get("pmm", False)
-        self.donors = sample_cfg.get("donors", 5)
+        self.laplace_cfg = sample_cfg.get("laplace", {})
         self.eval_bs = sample_cfg.get("eval_batch_size", 1024)
 
         self.epochs = train_cfg.get("epochs", 5000)
         self.bs = train_cfg.get("batch_size", 128)
-        self.valid_ratio = train_cfg.get("valid", 0.0)
         self.loss_num = train_cfg.get("loss_num", 1.0)
         self.loss_cat = train_cfg.get("loss_cat", 1.0)
 
@@ -86,6 +86,7 @@ class SIRD:
         self.model = None
         self.model_list = []
         self.swag_model = None
+        self.laplace_model = None
         self.transformer = None
 
         self.X_num = None
@@ -93,16 +94,25 @@ class SIRD:
         self.A_num = None
         self.A_cat = None
         self.Covariates = None
+        self.condition_group_sizes = {}
+        self.dropped_constant_conditions = ()
         self.Q_block = None
         self.dim_info = {}
-        self.dim_dict = {}
         self.cat_sizes = []
         self.has_partner_mask = []
         self.num_names = data_info["num_vars"]
         self.p2_vars = data_info["phase2_vars"]
 
-    def fit(self, file_path=None, provided_data=None):
+    def fit(self, file_path=None, provided_data=None, *, laplace_seeds=None):
         if torch.cuda.is_available(): torch.cuda.empty_cache()
+        started = perf_counter()
+        if self.mi_approx == "LAPLACE":
+            self.laplace_seeds = laplace_seeds or {
+                name: randbits(32)
+                for name in ("fit_seed", "curvature_seed", "subnet_seed", "weight_seed", "draw_seed")
+            }
+            np.random.seed(self.laplace_seeds["fit_seed"])
+            torch.manual_seed(self.laplace_seeds["fit_seed"])
 
         if provided_data is None:
             df_raw = pd.read_csv(file_path).loc[:, lambda d: ~d.columns.str.contains('^Unnamed')]
@@ -118,38 +128,17 @@ class SIRD:
         self.transformer = DataTransformer(self.data_info, self.config).fit(df_raw)
         df_proc = self.transformer.transform()
 
-        p1_vars = self.data_info.get('phase1_vars', [])
-        p2_vars = self.data_info.get('phase2_vars', [])
-        pair_map = {p2: p1 for p1, p2 in zip(p1_vars, p2_vars)}
-        for p2 in p2_vars:
-            if p2 in self.data_info['num_vars']:
-                p1 = pair_map.get(p2)
-                if not p1: continue
-                n_p1 = len([c for c in df_proc.columns if c.startswith(f"{p1}_mode_")])
-                n_p2 = len([c for c in df_proc.columns if c.startswith(f"{p2}_mode_")])
-                if n_p1 != n_p2: print(f"Mode Mismatch Identified: {p1} ({n_p1} modes) vs {p2} ({n_p2} modes)")
-
         self.raw_df = df_raw
+        self.dropped_constant_conditions = self.transformer.dropped_constant_conditions
+        self.valid_rows = np.flatnonzero(self.transformer.valid_mask)
         schema = self.transformer.get_sird_schema()
         self._tensorize_data(df_proc, schema)
 
-        p2_check = next((v['name'] for v in schema if 'p2' in v['type'] and '_mode' not in v['name']), None)
-        if p2_check and p2_check in df_raw:
-            self.valid_rows = np.where(df_raw[p2_check].notna().values)[0]
-        else:
-            self.valid_rows = np.arange(len(df_raw))
+        if self.dropped_constant_conditions:
+            print(f"Dropped constant conditions: {', '.join(self.dropped_constant_conditions)}")
 
         print(f"Global Valid Rows: {len(self.valid_rows)}")
-        do_validation = self.valid_ratio > 0.0
-        if do_validation:
-            num_val = int(len(self.valid_rows) * self.valid_ratio)
-            shuffled_rows = np.random.permutation(self.valid_rows)
-            val_rows = shuffled_rows[:num_val]
-            train_rows = shuffled_rows[num_val:]
-            print(f"Validation enabled: {len(train_rows)} train rows, {len(val_rows)} val rows.")
-        else:
-            train_rows = self.valid_rows
-            val_rows = []
+        train_rows = self.valid_rows
 
         for k in range(self.num_train_mods):
             print(f"\nTraining Model {k + 1}/{self.num_train_mods}...")
@@ -158,13 +147,8 @@ class SIRD:
                                    replace=True) if self.mi_approx == "BOOTSTRAP" else train_rows
             t_idx = torch.from_numpy(idx).long().to(self.device)
 
-            # SRS training draws; sampling weights are treated as a covariate only, never a sampler weight
             loader = DataLoader(TensorDataset(t_idx), batch_size=self.bs,
                                 shuffle=True, drop_last=False)
-
-            if do_validation:
-                v_idx = torch.from_numpy(val_rows).long().to(self.device)
-                val_loader = DataLoader(TensorDataset(v_idx), batch_size=self.bs, shuffle=False)
 
             self.model = SIRD_NET(self.config, self.device, self.dim_info).to(self.device)
             self.model.train()
@@ -192,11 +176,6 @@ class SIRD:
             pbar = tqdm(range(self.epochs), desc=f"Training M{k + 1}", leave=False)
             iter_loader = iter(loader)
 
-            best_loss = float('inf')
-            steps_no_improve = 0
-            patience = self.config.get('train', {}).get('patience', 2000)
-            running_train_loss = 0.0
-
             for step in pbar:
                 try:
                     batch_idx = next(iter_loader)[0]
@@ -208,50 +187,15 @@ class SIRD:
                 loss, n_loss, c_loss = self.calc_loss(batch_idx)
                 loss.backward()
 
-                running_train_loss += loss.item()
                 if self.mi_approx == "SWAG":
                     torch.nn.utils.clip_grad_norm_(self.model.parameters(), max_norm=1.0)
                 optim.step()
 
                 if (step + 1) % 50 == 0:
-                    avg_train_loss = running_train_loss / 50
-                    running_train_loss = 0.0
-
-                    postfix_dict = {
-                        "continuous_loss": f"{n_loss.item():.4f}",
-                        "discrete_loss": f"{c_loss.item():.4f}"
-                    }
-                    if do_validation:
-                        self.model.eval()
-                        mse_loss = 0.0
-                        cat_loss = 0.0
-                        with torch.no_grad():
-                            for v_batch in val_loader:
-                                v_batch_idx = v_batch[0]
-                                _, mse_loss_val, cat_loss_val = self.calc_loss(v_batch_idx)
-                                mse_loss += mse_loss_val.item()
-                                cat_loss += cat_loss_val.item()
-
-                        avg_mse = mse_loss / len(val_loader)
-                        avg_cat = cat_loss / len(val_loader)
-                        current_metric = avg_mse + avg_cat
-                        postfix_dict["val_cont_loss"] = f"{avg_mse:.4f}"
-                        postfix_dict["val_disc_loss"] = f"{avg_cat:.4f}"
-                        self.model.train()
-                    else:
-                        current_metric = avg_train_loss
-
-                    if current_metric < best_loss:
-                        best_loss = current_metric
-                        steps_no_improve = 0
-                    else:
-                        steps_no_improve += 50
-                    pbar.set_postfix(**postfix_dict)
-
-                    if steps_no_improve >= patience:
-                        target_name = "Validation" if do_validation else "Training"
-                        print(f"\nEarly stopping triggered. {target_name} loss hasn't improved for {patience} steps.")
-                        break
+                    pbar.set_postfix(
+                        continuous_loss=f"{n_loss.item():.4f}",
+                        discrete_loss=f"{c_loss.item():.4f}",
+                    )
 
                 if self.mi_approx == "SWAG":
                     if step < swa_start_iter:
@@ -263,7 +207,29 @@ class SIRD:
                         if (step - swa_start_iter) % 50 == 0:
                             self.swag_model.collect_model(self.model)
             self.model_list.append(self.model)
+        self.fit_s = perf_counter() - started
+        if self.mi_approx == "LAPLACE":
+            self._fit_laplace(train_rows)
         return self
+
+    def _fit_laplace(self, train_rows):
+        started = perf_counter()
+        model = self.model_list[0]
+        size = self.laplace_cfg.get("subnet_size", 4096)
+        quota = self.laplace_cfg.get("categorical_quota", 1024)
+        selection, self.laplace_allocations = select_categorical_subnet(
+            model, self.transformer, self.condition_group_sizes,
+            size=size, quota=quota, seed=self.laplace_seeds["subnet_seed"],
+        )
+        self.laplace_model = LaplaceMI(
+            model, subnet_size=size,
+            seed=self.laplace_seeds["curvature_seed"],
+        ).fit(self, train_rows, selection=selection)
+        precision = self.laplace_model.mackay_prior_precision()
+        self.laplace_stats = self.laplace_model.set_posterior(prior_precision=precision)
+        self.laplace_generator = torch.Generator(device="cpu").manual_seed(self.laplace_seeds["weight_seed"])
+        self.laplace_draw_started = False
+        self.ggn_s = perf_counter() - started
 
     def _tensorize_data(self, df, schema):
         is_bits = self.discrete == 'AnalogBits'
@@ -317,19 +283,21 @@ class SIRD:
         np_p1_num = np.hstack(p1_num_list) if p1_num_list else np.empty((len(df), 0))
         np_p1_cat = np.hstack(p1_cat_list) if p1_cat_list else np.empty((len(df), 0))
 
-        aux_num_list, aux_cat_list = [], []
-        for v in schema:
-            if 'aux' in v['type']:
-                if 'numeric' in v['type']:
-                    aux_num_list.append(df[v['name']].values.reshape(-1, 1))
-                else:
-                    if is_bits:
-                        aux_num_list.append(df[df.columns[v['start_idx']:v['end_idx']]].values)
-                    else:
-                        aux_cat_list.append(df[df.columns[v['start_idx']:v['end_idx']]].values)
+        aux_schema = [v for v in schema if v["type"] in ("numeric_aux", "categorical_aux")]
+        aux_num, aux_cat = {}, {}
+        for v in aux_schema:
+            name = v['name']
+            if 'numeric' in v['type']:
+                aux_num[name] = df[name].values.reshape(-1, 1)
+            else:
+                encoded = df.iloc[:, v['start_idx']:v['end_idx']].values
+                (aux_num if is_bits else aux_cat)[name] = encoded
 
-        np_aux_num = np.hstack(aux_num_list) if aux_num_list else np.empty((len(df), 0))
-        np_aux_cat = np.hstack(aux_cat_list) if aux_cat_list else np.empty((len(df), 0))
+        np_aux_num = np.hstack(list(aux_num.values())) if aux_num else np.empty((len(df), 0))
+        np_aux_cat = np.hstack(list(aux_cat.values())) if aux_cat else np.empty((len(df), 0))
+        self.condition_group_sizes = {
+            name: values.shape[1] for groups in (aux_num, aux_cat) for name, values in groups.items()
+        }
 
         cov_list = []
         if np_aux_num.shape[1] > 0: cov_list.append(np_aux_num)
@@ -343,21 +311,42 @@ class SIRD:
         self.A_cat = torch.tensor(np_p1_cat, dtype=torch.float32).to(self.device)
         self.Covariates = torch.tensor(np_cov, dtype=torch.float32).to(self.device)
 
-        self.dim_dict = {
-            'p1_n': np_p1_num.shape[1],
-            'aux_n': np_aux_num.shape[1],
-            'p1_c': np_p1_cat.shape[1],
-        }
-
         self.dim_info = {
             'input_dim': self.X_num.shape[1] + self.X_cat.shape[1],
             'cond_dim': self.Covariates.shape[1],
             'out_num_dim': self.X_num.shape[1],
             'out_cat_dim': self.X_cat.shape[1],
         }
-
         self.Q_block = torch.tensor(block_diag(*q_blocks), dtype=torch.float32).to(
             self.device) if q_blocks else torch.empty(0).to(self.device)
+
+    def _categorical_prior(self, proxy):
+        if self.Q_block.numel() > 0:
+            pi_prior_raw = proxy @ self.Q_block
+        else:
+            pi_prior_raw = torch.ones_like(proxy)
+
+        pi_prior_list = []
+        for i, p in enumerate(torch.split(pi_prior_raw, self.cat_sizes, dim=1)):
+            if self.has_partner_mask[i]:
+                pi_prior_list.append(p)
+            else:
+                pi_prior_list.append(torch.ones_like(p) / p.shape[1])
+        return torch.cat(pi_prior_list, dim=1) if pi_prior_list else torch.empty_like(pi_prior_raw)
+
+    def _forward_categorical(self, reference, prior, a_bar, *, generator=None):
+        if not self.cat_sizes:
+            return reference
+        log_probs = torch.logaddexp(
+            torch.log((1 - a_bar) + 1e-30) + torch.log(reference + 1e-30),
+            torch.log(a_bar + 1e-30) + torch.log(prior + 1e-30),
+        )
+        uniform = torch.rand(log_probs.shape, dtype=log_probs.dtype, device=log_probs.device,
+                             generator=generator)
+        gumbel = -torch.log(-torch.log(uniform + 1e-30) + 1e-30)
+        chunks = torch.split(log_probs + gumbel, self.cat_sizes, dim=1)
+        return torch.cat([F.one_hot(chunk.argmax(dim=1), k).float()
+                          for chunk, k in zip(chunks, self.cat_sizes)], dim=1)
 
     def calc_loss(self, batch_idx):
         B = len(batch_idx)
@@ -374,34 +363,8 @@ class SIRD:
         eps_num_p2 = torch.randn_like(b_x_num)
         true_res_p2 = b_a_num - b_x_num
         x_t_num = b_x_num + a_bar * true_res_p2 + b_bar * eps_num_p2
-
-        if self.Q_block.numel() > 0:
-            pi_prior_raw = b_a_cat @ self.Q_block
-        else:
-            pi_prior_raw = torch.ones_like(b_x_cat)
-
-        pi_prior_list = []
-        for i, p in enumerate(torch.split(pi_prior_raw, self.cat_sizes, dim=1)):
-            if self.has_partner_mask[i]:
-                pi_prior_list.append(p)
-            else:
-                pi_prior_list.append(torch.ones_like(p) / p.shape[1])
-        pi_prior = torch.cat(pi_prior_list, dim=1) if pi_prior_list else torch.empty_like(pi_prior_raw)
-
-        log_probs = torch.logaddexp(
-            torch.log((1 - a_bar) + 1e-30) + torch.log(b_x_cat + 1e-30),
-            torch.log(a_bar + 1e-30) + torch.log(pi_prior + 1e-30),
-        )
-        gumbel = -torch.log(-torch.log(torch.rand_like(log_probs) + 1e-30) + 1e-30)
-        noisy_indices = (log_probs + gumbel)
-        x_t_cat_list = []
-        curr_idx = 0
-        for k in self.cat_sizes:
-            chunk = noisy_indices[:, curr_idx: curr_idx + k]
-            x_t_cat_list.append(F.one_hot(chunk.argmax(dim=1), k).float())
-            curr_idx += k
-
-        x_t_cat = torch.cat(x_t_cat_list, dim=1) if x_t_cat_list else torch.empty((B, 0), device=self.device)
+        pi_prior = self._categorical_prior(b_a_cat)
+        x_t_cat = self._forward_categorical(b_x_cat, pi_prior, a_bar)
 
         x_curr = torch.cat([x_t_num, x_t_cat], dim=1)
         out_num, out_cat = self.model(x_curr, b_cond, t)
@@ -410,17 +373,8 @@ class SIRD:
         loss_c = torch.tensor(0.0, device=self.device)
 
         if out_num is not None:
-            dim_total = out_num.shape[1] // 2 if self.task == "Res-N" else out_num.shape[1]
-            p2_n_dim = self.X_num.shape[1]
-
-            if self.task == "Res-N":
-                p_res_p2 = out_num[:, :p2_n_dim]
-                p_eps_p2 = out_num[:, dim_total: dim_total + p2_n_dim]
-                loss_n += self.loss_num * F.mse_loss(p_res_p2, true_res_p2) + F.mse_loss(p_eps_p2, eps_num_p2)
-            elif self.task == "Res":
-                loss_n += self.loss_num * F.mse_loss(out_num[:, :p2_n_dim], true_res_p2)
-            else:
-                loss_n += self.loss_num * F.mse_loss(out_num[:, :p2_n_dim], eps_num_p2)
+            pred_res, pred_eps = out_num.chunk(2, dim=1)
+            loss_n = self.loss_num * F.mse_loss(pred_res, true_res_p2) + F.mse_loss(pred_eps, eps_num_p2)
 
         if out_cat is not None and self.discrete == "Multinomial":
             for logits, xt, x0, p in zip(
@@ -437,6 +391,13 @@ class SIRD:
 
         total_loss = loss_n + loss_c
         return total_loss, loss_n, loss_c
+
+    def _numeric_reverse_mean(self, x_t, res, eps, step):
+        a, b = self.alpha_bars[step], self.beta_bars[step]
+        x_start = x_t - a * res - b * eps
+        return (self.posterior_mean_coef1[step] * x_t
+                + self.posterior_mean_coef2[step] * res
+                + self.posterior_mean_coef3[step] * x_start)
 
     def _reverse_diffusion(self, model_to_use, batch_size=2048):
         N = self.X_num.shape[0]
@@ -484,37 +445,12 @@ class SIRD:
                     out_num, out_cat = model_to_use(x_curr, b_cond, tt)
 
                     if out_num is not None:
-                        if self.task == "Res-N":
-                            dim_total = out_num.shape[1] // 2
-                            res, eps = out_num[:, :dim_total], out_num[:, dim_total:]
-                        elif self.task == "Res":
-                            res, eps = out_num, torch.zeros_like(out_num)
-                        else:
-                            res, eps = torch.zeros_like(out_num), out_num
-
-                        res_p2, eps_p2 = res[:, :p2_n_dim], eps[:, :p2_n_dim]
+                        res, eps = out_num.chunk(2, dim=1)
                         x_t_p2 = x_t_num[:, :p2_n_dim]
-
-                        if self.task == "Res-N":
-                            x_start_p2 = x_t_p2 - self.alpha_bars[i] * res_p2 - self.beta_bars[i] * eps_p2
-                            res_use_p2 = res_p2
-                        elif self.task == "Res":
-                            eps_p2 = (x_t_p2 - b_a_num - (self.alpha_bars[i] - 1.0) * res_p2) / (
-                                        self.beta_bars[i] + 1e-8)
-                            x_start_p2 = x_t_p2 - self.alpha_bars[i] * res_p2 - self.beta_bars[i] * eps_p2
-                            res_use_p2 = res_p2
-                        else:
-                            x_start_p2 = (x_t_p2 - self.alpha_bars[i] * b_a_num - self.beta_bars[i] * eps_p2) / (
-                                        1.0 - self.alpha_bars[i] + 1e-8)
-                            x_start_p2 = x_start_p2.clamp(-5, 5)
-                            res_use_p2 = b_a_num - x_start_p2
-
-                        x_start_p2 = x_start_p2.clamp(-5, 5)
-                        post_mean_p2 = (self.posterior_mean_coef1[i] * x_t_p2 +
-                                        self.posterior_mean_coef2[i] * res_use_p2 +
-                                        self.posterior_mean_coef3[i] * x_start_p2)
+                        post_mean_p2 = self._numeric_reverse_mean(x_t_p2, res, eps, i)
                         noise_p2 = torch.randn_like(x_t_p2) if i > 0 else 0.0
-                        x_t_num = post_mean_p2 + (0.5 * self.posterior_log_variance[i]).exp() * noise_p2
+                        post_sd = (0.5 * self.posterior_log_variance[i]).exp()
+                        x_t_num = post_mean_p2 + post_sd * noise_p2
 
                     if out_cat is not None:
                         logits_list = torch.split(out_cat, self.cat_sizes, dim=1)
@@ -570,9 +506,14 @@ class SIRD:
 
         return final_dict
 
-    def impute(self, m=None, save_path=None):
+    def impute(self, m=None, save_path=None, *, laplace_generator=None):
         if torch.cuda.is_available(): torch.cuda.empty_cache()
         pd.set_option('future.no_silent_downcasting', True)
+        if self.mi_approx == "LAPLACE" and laplace_generator is None:
+            if not self.laplace_draw_started:
+                torch.manual_seed(self.laplace_seeds["draw_seed"])
+                self.laplace_draw_started = True
+            laplace_generator = self.laplace_generator
         m_s = m if m else self.m
         eval_bs = self.eval_bs
 
@@ -588,6 +529,11 @@ class SIRD:
         for samp_i in range(1, m_s + 1):
             if self.mi_approx == "SWAG" and self.swag_model.n_models.item() > 1:
                 model_to_use = self.swag_model.sample(scale=1, cov=True)
+                model_to_use.eval()
+            elif self.mi_approx == "LAPLACE" and self.laplace_model is not None:
+                model_to_use = self.laplace_model.sample(
+                    scale=self.laplace_cfg.get("sample_scale", 1.0), generator=laplace_generator,
+                )
                 model_to_use.eval()
             elif self.mi_approx == "DROPOUT":
                 model_to_use = self.model_list[0]
@@ -622,22 +568,8 @@ class SIRD:
                 if col in df_f.columns:
                     df_denorm[col] = df_denorm[col].astype(df_f[col].dtype)
 
-            for c in self.p2_vars:
-                if self.pmm:
-                    obs_idx = df_f[df_f[c].notna()].index
-                    miss_idx = df_f[df_f[c].isna()].index
-                    if c in self.num_names:
-                        y_obs = df_f.loc[obs_idx, c].values
-                        yhat_obs = df_denorm.loc[obs_idx, c].values
-                        yhat_miss = df_denorm.loc[miss_idx, c].values
-                        imputed_series = pd.Series(
-                            self.pmm(yhat_obs, yhat_miss, y_obs, k=self.donors).flatten(),
-                            index=miss_idx)
-                        df_f.loc[miss_idx, c] = imputed_series
-                    else:
-                        df_f[c] = df_f[c].fillna(df_denorm[c])
-                else:
-                    df_f[c] = df_f[c].fillna(df_denorm[c])
+            for col in self.p2_vars:
+                df_f[col] = df_f[col].fillna(df_denorm[col])
 
             df_f.insert(0, "imp_id", samp_i)
             all_imputed_dfs.append(df_f)
@@ -665,13 +597,3 @@ class SIRD:
 
         log_unnorm = log_prior + log_likelihood
         return log_unnorm - torch.logsumexp(log_unnorm, dim=1, keepdim=True)
-
-    def pmm(self, yhat_obs, yhat_miss, y_obs, k=5):
-        d = np.array(yhat_obs).reshape(-1, 1)
-        t = np.array(yhat_miss).reshape(-1, 1)
-        v = np.array(y_obs).reshape(-1, 1)
-        nbrs = NearestNeighbors(n_neighbors=k, algorithm='kd_tree').fit(d)
-        _, neighbor_indices = nbrs.kneighbors(t)
-        rand_cols = np.random.randint(0, k, size=neighbor_indices.shape[0])
-        final_indices = neighbor_indices[np.arange(neighbor_indices.shape[0]), rand_cols]
-        return v[final_indices]

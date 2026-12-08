@@ -10,14 +10,11 @@ module purge
 module load Python/3.11.3-gimkl-2022a
 
 export PYTHONNOUSERSITE=1
-source "${VIRTUAL_ENV_PATH:?Set VIRTUAL_ENV_PATH to your Python environment}/bin/activate"
+source "${VIRTUAL_ENV_PATH:-/nesi/nobackup/uoa04264/sird-laplace-venv}/bin/activate"
 
-# NeSI doubles cpus-per-task at submission (8 -> 16 effective).
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
-# Each array task = ONE replicate (= task id), run sequentially across ALL
-# (SampleType x design) combos. 100 reps each (array 1-100). Skips existing.
 REP=$SLURM_ARRAY_TASK_ID
 TYPES=("SampleE" "SampleOE")
 PROFILES=("srs" "balance" "neyman")

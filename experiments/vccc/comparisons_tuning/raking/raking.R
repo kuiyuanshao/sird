@@ -15,7 +15,6 @@ calibrateFun <- function(samp, design = "Else", outcome = "gauss"){
                              subset = ~R, data = samp)
   }
   twophase_des$variables <- twophase_des$phase1$sample$variables
-  # Predictors shared across outcomes to keep imputation congenial for all three working models.
   modimp.AGE <- svyglm(AGE_AT_MED_START_v ~ AGE_AT_MED_START_nv + ART_SOURCE_nv + 
                          CD4_COUNT_1Y_sqrt_v + TIME_nv + ANY_OI_nv + 
                          CD4_COUNT_BSL_sqrt_v + SEX + YEAR_OF_ENROLLMENT, 

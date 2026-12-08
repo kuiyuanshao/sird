@@ -1,4 +1,4 @@
-# Adapted from HCHSsim (Baldoni et al. 2021, Am J Epidemiol 190:1366); generates HCHS population
+# Adapted from HCHSsim (Baldoni et al., 2021, Am J Epidemiol 190:1366).
 lapply(c('data.table', 'mvtnorm', 'magrittr', 'dplyr'), require, character.only = T)
 
 generateData <- function(digit, seed){

@@ -62,55 +62,76 @@ cat(sprintf("Simulation root: %s\n", sim_root))
 cat(sprintf("Task %d handling replicates %d to %d for type: %s, design: %s\n",
             task_id, first_rep, last_rep, type, sampling_design))
 
-configs <- readRDS("./data/Config/best_config_mice.rds")
+MICE_MINCOR_START <- 0.1
+MICE_RIDGE <- 1e-5
+mincor_cache <- new.env(parent = emptyenv())
 
-do_mice <- function(dat, nm, digit, best_config) {
+build_mice_qp <- function(dat, mincor, data_info, type) {
+  qp <- quickpred(dat, mincor = mincor)
+  id_cols <- intersect(c("X", "id", "ID", "idx", "R"), colnames(qp))
+  const_cols <- colnames(dat)[vapply(dat, function(x) length(unique(x[!is.na(x)])) <= 1L, logical(1))]
+  drop_cols <- unique(c(id_cols, const_cols))
+
+  p1 <- data_info$phase1_vars
+  p2 <- data_info$phase2_vars
+  for (k in seq_len(min(length(p1), length(p2)))) {
+    if (p2[k] %in% rownames(qp) && p1[k] %in% colnames(qp)) {
+      qp[p2[k], p1[k]] <- 1
+    }
+  }
+
+  cox_main <- intersect(c("HbA1c", "rs4506565", "AGE", "eGFR", "Insulin", "BMI",
+                          "SEX", "INSURANCE", "RACE", "SMOKE", "T_I", "EVENT"), colnames(qp))
+  for (v in intersect(p2, cox_main)) {
+    qp[v, cox_main] <- 1
+  }
+
+  if (type == "SampleOE") {
+    if ("Insulin" %in% rownames(qp)) qp["Insulin", intersect(c("AGE_TI", "AGE_EVENT"), colnames(qp))] <- 1
+    if ("T_I" %in% rownames(qp))     qp["T_I", intersect("AGE_INS", colnames(qp))] <- 1
+    if ("EVENT" %in% rownames(qp))   qp["EVENT", intersect("AGE_INS", colnames(qp))] <- 1
+  } else {
+    if ("Insulin" %in% rownames(qp)) qp["Insulin", intersect(c("AGE_TI", "AGE_EVENT"), colnames(qp))] <- 1
+  }
+
+  qp[, drop_cols] <- 0
+  diag(qp) <- 0
+  qp
+}
+
+do_mice <- function(dat, nm, digit, data_info) {
   if (type == "SampleOE") {
     dat$AGE_INS <- as.numeric(dat$AGE) * as.numeric(dat$Insulin)
   }
   dat$AGE_TI <- as.numeric(dat$AGE) * as.numeric(dat$T_I)
   dat$AGE_EVENT <- as.numeric(dat$AGE) * as.numeric(as.character(dat$EVENT))
-  mincor <- best_config$mincor
+  mincor <- if (exists(nm, envir = mincor_cache, inherits = FALSE)) {
+    get(nm, envir = mincor_cache, inherits = FALSE)
+  } else {
+    MICE_MINCOR_START
+  }
   repeat {
-    cat(sprintf("Trying mincor = %.2f\n", mincor))
-    qp <- quickpred(dat, mincor = mincor)
+    cat(sprintf("Trying mincor = %.2f (ridge = %.0e)\n", mincor, MICE_RIDGE))
+    qp <- build_mice_qp(dat, mincor, data_info, type)
 
-    if (type == "SampleOE") {
-      if ("Insulin" %in% rownames(qp)) {
-        qp["Insulin", c("AGE_TI", "AGE_EVENT")] <- 1
-      }
-      if ("T_I" %in% rownames(qp)) {
-        qp["T_I", "AGE_INS"] <- 1
-      }
-      if ("EVENT" %in% rownames(qp)) {
-        qp["EVENT", "AGE_INS"] <- 1
-      }
-    } else {
-      if ("Insulin" %in% rownames(qp)) {
-        qp["Insulin", c("AGE_TI", "AGE_EVENT")] <- 1
-      }
-    }
-
-    tm <- system.time({
-      mice_imp <- tryCatch(
-        mice(dat, m = 20, print = TRUE, maxit = 25,
-             ls.meth = "ridge", ridge = best_config$ridge,
-             predictorMatrix = qp, remove.collinear = FALSE),
-        error = identity
-      )
-    })
+    mice_imp <- tryCatch(
+      mice(dat, m = 20, print = TRUE, maxit = 25,
+           ls.meth = "ridge", ridge = MICE_RIDGE,
+           predictorMatrix = qp, remove.collinear = FALSE),
+      error = identity
+    )
 
     if (!inherits(mice_imp, "error")) {
-      cat(sprintf("System time: user=%.3fs sys=%.3fs elapsed=%.3fs\n",
-                  tm[["user.self"]], tm[["sys.self"]], tm[["elapsed"]]))
+      assign(nm, mincor, envir = mincor_cache)
 
       save_file <- file.path(sim_root, type, nm, "mice", paste0(digit, ".RData"))
       save(mice_imp, file = save_file, compress = "xz", compression_level = 6)
-      return(tm[["elapsed"]])
+      return(invisible(NULL))
     }
 
     message(sprintf("Mice failed (%s)", mice_imp$message))
     mincor <- mincor + 0.05
+    if (mincor > 0.95) stop("MICE failed up to mincor = 0.95")
   }
 }
 
@@ -126,13 +147,10 @@ process_design <- function(design_name, digit, data) {
       mutate(across(all_of(data_info$cat_vars), as.factor),
              across(all_of(data_info$num_vars), safe_numeric))
 
-    elapsed_time <- do_mice(samp, design_name, digit, configs)
-    return(data.frame(Design = design_name, Replicate = as.integer(digit), Time_Seconds = elapsed_time, stringsAsFactors = FALSE))
+    do_mice(samp, design_name, digit, data_info)
   }
   return(NULL)
 }
-
-timing_records <- list()
 
 if (first_rep <= last_rep) {
   for (i in first_rep:last_rep) {
@@ -142,25 +160,13 @@ if (first_rep <= last_rep) {
     load(file.path("./data/True", paste0(digit, ".RData")))
 
     if (sampling_design %in% c("SRS", "All")) {
-      res <- process_design("SRS", digit, data)
-      if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+      process_design("SRS", digit, data)
     }
     if (sampling_design %in% c("Balance", "All")) {
-      res <- process_design("Balance", digit, data)
-      if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+      process_design("Balance", digit, data)
     }
     if (sampling_design %in% c("Neyman", "All")) {
-      res <- process_design("Neyman", digit, data)
-      if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+      process_design("Neyman", digit, data)
     }
   }
-}
-
-if (length(timing_records) > 0) {
-  timing_df <- do.call(rbind, timing_records)
-  time_dir <- file.path(sim_root, "time", type)
-  dir.create(time_dir, recursive = TRUE, showWarnings = FALSE)
-  csv_file <- file.path(time_dir, sprintf("%s_mice_iteration_times_task_%d.csv", type, task_id))
-  write.csv(timing_df, file = csv_file, row.names = FALSE)
-  cat(sprintf("Saved timing data to %s\n", csv_file))
 }

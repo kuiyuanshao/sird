@@ -1,8 +1,3 @@
-## 07_generate_tables.R -- LaTeX result tables for Nutrition simulation (nutrition).
-## Run from experiments/nutrition. Emits to ./simulations/results/tables/:
-##   tab_appc_nutri_Gaussian.tex, tab_appc_nutri_Binomial.tex  (Appendix C)
-## Reads ./simulations/results/results_COMBINED.RData (six objects combined_result*_{SBP,HTN}).
-## Shared engine and metric/pooling definitions: ../R/table_functions.R.
 suppressMessages(library(dplyr))
 .core <- getwd()
 while (!file.exists(file.path(.core, "R", "table_functions.R")) && dirname(.core) != .core) .core <- dirname(.core)
@@ -16,7 +11,7 @@ vars <- c("Intercept", "ln_na_true", "c_age", "c_bmi", "high_chol",
 designs <- c("SRS", "RS", "WRS", "SFS", "ODS_TAIL", "NEYMAN_ODS", "NEYMAN_INF")
 design_disp <- c(SRS = "SRS", RS = "RS", WRS = "WRS", SFS = "SFS", ODS_TAIL = "ODS-Tail",
                  NEYMAN_ODS = "Neyman-ODS", NEYMAN_INF = "Neyman-IF")
-# DGP truths (05_generate_results.R), per outcome model
+# DGP coefficients from 05_generate_results.R.
 truth_sbp <- c(Intercept = 126.2498900, ln_na_true = 27.4725275, c_age = 0.4060319,
   c_bmi = 0.1703107, high_chol = 1.6108133, usborn = -0.5636760, female = -8.9318846,
   bkg_pr = -1.6697425, bkg_o = -2.3219322, "ln_na_true:c_age" = 0.15)
@@ -32,14 +27,12 @@ cells <- function(combo) {
 }
 cells_sbp <- cells("SBP"); cells_htn <- cells("HTN")
 
-# coefficient groups
 P2C <- "Continuous Phase-Two Covariates"; P1C <- "Continuous Phase-One Covariates"
 P1B <- "Binary \\& Categorical Phase-One Covariates"; INT <- "Interaction"
 gmap <- c(setNames(rep(P2C, 1), "ln_na_true"),
           setNames(rep(P1C, 2), c("c_age", "c_bmi")),
           setNames(rep(P1B, 5), c("high_chol", "usborn", "female", "bkg_pr", "bkg_o")),
           setNames(rep(INT, 1), "ln_na_true:c_age"))
-# rank table shows only the focal groups; each entry maps covariate -> group display name
 rank_groups <- list(c("ln_na_true" = P2C), c("ln_na_true:c_age" = INT))
 appc_order <- c(P2C, P1C, P1B, INT)
 appc_map <- list(); appc_map[[P2C]] <- "ln_na_true"; appc_map[[P1C]] <- c("c_age", "c_bmi")

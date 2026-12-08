@@ -1,4 +1,3 @@
-# Walk up to find R/core_functions.R (sourced from varying subfolders).
 .core_path <- getwd()
 while (!file.exists(file.path(.core_path, "R", "core_functions.R")) && dirname(.core_path) != .core_path) {
   .core_path <- dirname(.core_path)

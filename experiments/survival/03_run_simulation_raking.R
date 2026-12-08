@@ -68,21 +68,16 @@ process_design <- function(design_name, digit, complete_data) {
     samp <- read.csv(file.path("./data", type, design_name, paste0(digit, ".csv")))
     samp <- match_types(samp, complete_data)
 
-    tm <- system.time({
-      if (design_name == "SRS") {
-        rakingest <- cal_fun(samp, design = "SRS")
-      } else {
-        rakingest <- cal_fun(samp)
-      }
-    })
+    if (design_name == "SRS") {
+      rakingest <- cal_fun(samp, design = "SRS")
+    } else {
+      rakingest <- cal_fun(samp)
+    }
 
     save(rakingest, file = out_path, compress = "xz", compression_level = 6)
-    return(data.frame(Design = design_name, Replicate = as.integer(digit), Time_Seconds = tm[["elapsed"]], stringsAsFactors = FALSE))
   }
   return(NULL)
 }
-
-timing_records <- list()
 
 for (i in first_rep:last_rep) {
   digit <- stringr::str_pad(i, 4, pad = "0")
@@ -91,24 +86,12 @@ for (i in first_rep:last_rep) {
   load(file.path("./data/True", paste0(digit, ".RData")))
 
   if (sampling_design %in% c("SRS", "All")) {
-    res <- process_design("SRS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("SRS", digit, data)
   }
   if (sampling_design %in% c("Balance", "All")) {
-    res <- process_design("Balance", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Balance", digit, data)
   }
   if (sampling_design %in% c("Neyman", "All")) {
-    res <- process_design("Neyman", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Neyman", digit, data)
   }
-}
-
-if (length(timing_records) > 0) {
-  timing_df <- do.call(rbind, timing_records)
-  time_dir <- file.path(sim_root, "time", type)
-  dir.create(time_dir, recursive = TRUE, showWarnings = FALSE)
-  csv_file <- file.path(time_dir, sprintf("%s_raking_iteration_times_task_%d.csv", type, task_id))
-  write.csv(timing_df, file = csv_file, row.names = FALSE)
-  cat(sprintf("Saved timing data to %s\n", csv_file))
 }

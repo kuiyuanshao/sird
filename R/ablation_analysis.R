@@ -249,8 +249,6 @@ retrieveEst <- function(method,
         lapply(function(d) d %>% select(-imp_id)) %>%
         lapply(function(dat) match_types(dat, data))
       imp.mids <- imputationList(multi_impset)
-      # Explicit data= so the shared formula's vars resolve in each imputed set,
-      # not in the global env where the formula was built.
       cox.mod <- lapply(imp.mids$imputations, function(d) coxph(cox_formula_true, data = d))
       pooled <- MIcombine(cox.mod)
       capture.output(sumry <- summary(pooled), file = nullfile())
@@ -353,14 +351,15 @@ compute_summary <- function(combined_file, methods, ablation = NULL,
 
   z <- qnorm(0.975)
   keep_levels <- setdiff(toupper(methods), "VAL")
-  truth_df <- data.frame(Covariate = vars_vec, Truth = truth, stringsAsFactors = FALSE)
+  truth_df <- data.frame(Covariate = vars_vec, Truth = log(truth), stringsAsFactors = FALSE)
 
   long_coeff <- coeff %>%
     filter(Method != "VAL") %>%
     pivot_longer(all_of(vars_vec), names_to = "Covariate", values_to = "Coefficient") %>%
-    mutate(Coefficient = as.numeric(Coefficient)) %>%
+    mutate(Coefficient = as.numeric(Coefficient),
+           Coefficient = ifelse(Coefficient > 0, log(Coefficient), NA_real_)) %>%
     left_join(truth_df, by = "Covariate") %>%
-    mutate(Percent_Bias = (Coefficient - Truth) / Truth * 100)
+    mutate(Percent_Bias = ifelse(Truth != 0, (Coefficient - Truth) / Truth * 100, NA_real_))
 
   long_se <- se %>%
     filter(Method != "VAL") %>%
@@ -373,7 +372,8 @@ compute_summary <- function(combined_file, methods, ablation = NULL,
     pivot_longer(-c(Method, ID), names_to = "key", values_to = "value") %>%
     mutate(bound = ifelse(grepl("\\.lower$", key), "Lower", "Upper"),
            Covariate = sub("\\.(lower|upper)$", "", key),
-           value = as.numeric(value)) %>%
+           value = as.numeric(value),
+           value = ifelse(value > 0, log(value), NA_real_)) %>%
     select(Method, ID, Covariate, bound, value) %>%
     pivot_wider(names_from = bound, values_from = value)
 
@@ -382,8 +382,8 @@ compute_summary <- function(combined_file, methods, ablation = NULL,
     left_join(long_se, by = c("Method", "ID", "Covariate")) %>%
     left_join(long_ci, by = c("Method", "ID", "Covariate")) %>%
     group_by(Method, Covariate) %>%
-    mutate(EmpSE         = sd(Coefficient, na.rm = TRUE),
-           mean_bias_log = mean(log(Coefficient), na.rm = TRUE) - log(Truth)) %>%
+    mutate(EmpSE     = sd(Coefficient, na.rm = TRUE),
+           mean_bias = mean(Coefficient, na.rm = TRUE) - Truth) %>%
     ungroup()
 
   summary <- per_rep %>%
@@ -392,11 +392,12 @@ compute_summary <- function(combined_file, methods, ablation = NULL,
       Mean_Percent_Bias        = mean(Percent_Bias, na.rm = TRUE),
       Empirical_SE             = first(EmpSE),
       RMSE                     = sqrt(mean((Coefficient - Truth)^2, na.rm = TRUE)),
+      Rel_RMSE                 = ifelse(first(Truth) != 0, sqrt(mean((Coefficient - Truth)^2, na.rm = TRUE)) / abs(first(Truth)) * 100, NA_real_),
       Nominal_Coverage         = mean(Truth >= Lower & Truth <= Upper, na.rm = TRUE),
       Oracle_Coverage_corrSE   = mean(Truth >= Coefficient - z * EmpSE &
                                       Truth <= Coefficient + z * EmpSE, na.rm = TRUE),
-      Oracle_Coverage_corrBias = mean(log(Truth) >= (log(Coefficient) - mean_bias_log) - z * ModelSE &
-                                      log(Truth) <= (log(Coefficient) - mean_bias_log) + z * ModelSE, na.rm = TRUE),
+      Oracle_Coverage_corrBias = mean(Truth >= (Coefficient - mean_bias) - z * ModelSE &
+                                      Truth <= (Coefficient - mean_bias) + z * ModelSE, na.rm = TRUE),
       .groups = "drop"
     )
 

@@ -178,16 +178,13 @@ search_space = ps(
   nodesize = p_int(lower = 1, upper = 20),
   sampsize_ratio = p_dbl(lower = 0.2, upper = 0.9)
 )
-tm <- system.time({
-  tune_srs <- tune_rf(
-    data = samp,
-    data_info = data_info_srs_oe,
-    search_space = search_space,
-    log_path = "rf_tuning_results.csv",
-    n_evals = 30, m = 5, folds = 3
-  )
-})
-save(tm, file = "rf_tuning_time.RData")
+tune_srs <- tune_rf(
+  data = samp,
+  data_info = data_info_srs_oe,
+  search_space = search_space,
+  log_path = "rf_tuning_results.csv",
+  n_evals = 30, m = 5, folds = 3
+)
 
 rf_tuning_results <- read.csv("rf_tuning_results.csv")
 rf_tuning_results <- rf_tuning_results %>%
@@ -201,7 +198,6 @@ rf_tuning_results <- rf_tuning_results %>%
 
 pareto_front <- rf_tuning_results %>% filter(is_pareto == TRUE)
 
-# Pareto front can collapse to a boundary point (mtry pinned = bagging); pick median of best 5 by min-max-normalised combined loss instead, dropping ~1e9 failure sentinels.
 norm01 <- function(x) {
   rng <- range(x)
   if (diff(rng) == 0) return(rep(0, length(x)))

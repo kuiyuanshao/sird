@@ -1,0 +1,26 @@
+processing:
+  log: true
+  drop_constant_conditions: true
+diffusion:
+  discrete: "Multinomial"
+  diffusion_embedding_dim: 256
+  num_steps: 25
+  sum_scale: 0.01
+sample:
+  m: 20
+  mi_approx: "BOOTSTRAP"
+  eval_batch_size: 1024
+model:
+  channels: 256
+  dropout: 0
+  layers: 6
+train:
+  batch_size: 128
+  epochs: 5000
+  Adam:
+    lr: 2.0e-4
+    weight_decay: 5.0e-4
+  SGD:
+    lr: 1.0e-2
+    momentum: 0.9
+    weight_decay: 1.0e-4

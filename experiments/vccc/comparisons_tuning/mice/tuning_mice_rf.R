@@ -177,16 +177,13 @@ search_space = ps(
   nodesize = p_int(lower = 1, upper = 20),
   sampsize_ratio = p_dbl(lower = 0.2, upper = 0.9)
 )
-tm <- system.time({
-  tune_srs <- tune_rf(
-    data = samp,
-    data_info = data_info_srs,
-    search_space = search_space,
-    log_path = "rf_tuning_results.csv",
-    n_evals = 30, m = 5, folds = 3
-  )
-})
-save(tm, file = "rf_tuning_time.RData")
+tune_srs <- tune_rf(
+  data = samp,
+  data_info = data_info_srs,
+  search_space = search_space,
+  log_path = "rf_tuning_results.csv",
+  n_evals = 30, m = 5, folds = 3
+)
 
 rf_tuning_results <- read.csv("rf_tuning_results.csv")
 rf_tuning_results <- rf_tuning_results %>%

@@ -1,4 +1,3 @@
-# Walk up to find R/core_functions.R: sourced from both dataset root and subfolders.
 .core_path <- getwd()
 while (!file.exists(file.path(.core_path, "R", "core_functions.R")) && dirname(.core_path) != .core_path) {
   .core_path <- dirname(.core_path)
@@ -38,9 +37,6 @@ data_info_vccc <- list(
   )
 )
 
-## The sampled frames (data/Sample/<DESIGN>/*.csv) carry the phase-two indicator R and the
-## design weight W, which the pre-sampling data_info_vccc above does not describe. W is a
-## stratum label, so it is declared categorical here, matching the Python runners' data_info.
 data_info_srs <- list(
   cat_vars = c(
     "SEX", "RACEETH", "RISK1", "RISK2", "DEATH_EVER",

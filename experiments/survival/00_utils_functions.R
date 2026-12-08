@@ -1,4 +1,3 @@
-# Shared core helpers live in R/core_functions.R; locate by walking up from cwd.
 .core_path <- getwd()
 while (!file.exists(file.path(.core_path, "R", "core_functions.R")) && dirname(.core_path) != .core_path) {
   .core_path <- dirname(.core_path)
@@ -11,7 +10,6 @@ as.mids <- function(imp_list){
   return (imp_mids)
 }
 
-# Override: exact allocation that caps each stratum at its available size.
 exactAllocation <- function(data, stratum_variable, target_variable, sample_size){
   strata_units <- as.data.frame(table(data[[stratum_variable]]))
   colnames(strata_units) <- c(stratum_variable, "count")
@@ -84,7 +82,6 @@ match_types <- function(new_df, orig_df) {
       if (is.character(x)) {
         res <- as.logical(x)
 
-        # "0"/"1" strings fail as.logical; recover them via numeric coercion.
         failed_idx <- is.na(res) & !is.na(x)
 
         if (any(failed_idx)) {

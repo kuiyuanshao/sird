@@ -6,10 +6,6 @@ import math
 
 class SWAG(nn.Module):
     def __init__(self, base_model, max_num_models=100, var_clamp=1e-30):
-        """
-        Stochastic Weight Averaging-Gaussian (SWAG) implementation.
-        Captures the geometry of the posterior distribution using a Gaussian approximation.
-        """
         super(SWAG, self).__init__()
         self.base = copy.deepcopy(base_model)
         self.base.train()
@@ -26,9 +22,6 @@ class SWAG(nn.Module):
             self.params.append((name, safe_name, param))
 
     def collect_model(self, base_model):
-        """
-        Update running statistics (mean, squared mean, and covariance) with a new model snapshot.
-        """
         curr_params = dict(base_model.named_parameters())
         n = self.n_models.item()
         for name, safe_name, _ in self.params:
@@ -53,9 +46,6 @@ class SWAG(nn.Module):
         self.n_models.add_(1)
 
     def sample(self, scale=1, cov=True):
-        """
-        Sample parameters from the approximate Gaussian posterior.
-        """
         scale_sqrt = scale ** 0.5
         for name, safe_name, base_param in self.params:
             mean = getattr(self, f"{safe_name}_mean")

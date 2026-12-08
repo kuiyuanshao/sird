@@ -118,7 +118,6 @@ cat("Correlation (VL_v vs CD4_1Y_v):", cor_1y, "\n")
 demo_final$RISK2[demo_final$RISK2 == ""] <- "Not Specified"
 demo_final <- demo_final %>%
   mutate(
-    # Sentinel for missing: -1 (age) and 0 (year) are out-of-range flags
     AGE_AT_DEATH = ifelse(is.na(AGE_AT_DEATH), -1, AGE_AT_DEATH),
     YEAR_OF_DEATH = ifelse(is.na(YEAR_OF_DEATH), 0, YEAR_OF_DEATH)
   )
@@ -127,7 +126,7 @@ categorize_diagnosis <- function(diag_string) {
   safe_string <- str_replace_all(diag_string, "(?i)H/O TUBERCULOSIS|HX OF TUBERCULOSIS", "HX_TB_RECORDED")
   safe_string <- str_replace_all(safe_string, "(?i)H/O PCP|HX OF PCP", "HX_PCP_RECORDED")
 
-  # Order matters: AIDS-defining events are matched before generic non-ADE fallbacks
+  # AIDS-defining diagnoses take precedence when patterns overlap.
   case_when(
     is.na(safe_string) | safe_string == "" ~ NA_character_,
 

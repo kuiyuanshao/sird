@@ -13,12 +13,11 @@ from sird.sird import SIRD
 import socket
 from pathlib import Path
 
-# Between-imputation-variance (B_m) study on the nutri SRS sample; run from experiments/ablation.
 
 def setup_directories():
     is_nesi = "nesi.org.nz" in socket.getfqdn() or os.path.exists("/opt/nesi")
     base_path = Path("./simulations/NUTRI")
-    sub_dirs = ["NONE", "BOOTSTRAP", "DROPOUT", "SWAG"]
+    sub_dirs = ["NONE", "BOOTSTRAP", "DROPOUT", "SWAG", "LAPLACE"]
     for folder in sub_dirs:
         target = base_path / folder
         target.mkdir(parents=True, exist_ok=True)
@@ -61,6 +60,10 @@ CONFIG_PROFILES = {
     "swag": {
         "yaml_file": "./bm_configs/config_swag.yaml",
         "output_dir": "SWAG"
+    },
+    "laplace": {
+        "yaml_file": "./bm_configs/config_laplace.yaml",
+        "output_dir": "LAPLACE"
     }
 }
 

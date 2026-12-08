@@ -3,8 +3,6 @@ import pandas as pd
 import sys
 import os
 import yaml
-import time
-import csv
 from pathlib import Path as _ProjectPath
 import sys as _project_sys
 _project_root = next(p for p in _ProjectPath(__file__).resolve().parents if (p / "pyproject.toml").is_file())
@@ -52,7 +50,7 @@ CONFIG_PROFILES = {
         "output_csv": "tabcsdi_tuning_results.csv",
         "tuning_grid": {
             "lr": ("log_float", 1e-4, 4e-3),
-            "channels": ("int_exp2", 7, 7),  # fixed at 128 hidden units for speed
+            "channels": ("int_exp2", 7, 7),
             "nheads": ("cat", [2, 4, 8]),
             "layers": ("int", 2, 5),
             "batch_size": ("int_exp2", 4, 8),
@@ -96,19 +94,8 @@ def main():
     file_path = "../../data/Sample/SRS/0001.csv"
     df = pd.read_csv(file_path).loc[:, lambda d: ~d.columns.str.contains('^Unnamed')]
 
-    start_time = time.time()
-
     tuner = BivariateTuner(df, base_config, tuning_grid, data_info, n_splits=3)
     tuner.tune(n_trials=total_trials, output_csv=output_csv)
-
-    end_time = time.time()
-    iteration_time = end_time - start_time
-
-    csv_file_path = f"{args.profile}_tuning_time.csv"
-    with open(csv_file_path, mode='w', newline='') as file:
-        writer = csv.writer(file)
-        writer.writerow(["Time_Seconds"])
-        writer.writerow([iteration_time])
 
 if __name__ == "__main__":
     main()

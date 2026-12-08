@@ -1,4 +1,3 @@
-# Scores an imputed dataset vs truth: z-scored MSE, categorical error, energy distance.
 create_loss_calculator <- function(data_info) {
   target_num <- intersect(data_info$num_vars, data_info$phase2_vars)
   target_cat <- intersect(data_info$cat_vars, data_info$phase2_vars)

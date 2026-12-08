@@ -22,9 +22,9 @@ summarise_one <- function(sample_type) {
 
   long_coeff <- coeff %>%
     pivot_longer(all_of(vars_vec), names_to = "Covariate", values_to = "Coefficient") %>%
-    mutate(Coefficient = as.numeric(Coefficient))
+    mutate(Coefficient = as.numeric(Coefficient),
+           Coefficient = ifelse(Coefficient > 0, log(Coefficient), NA_real_))
 
-  # Truth = mean of the validated-data (VAL) estimate across replicates.
   truth <- long_coeff %>%
     filter(Method == "VAL") %>%
     group_by(Covariate) %>%
@@ -33,39 +33,40 @@ summarise_one <- function(sample_type) {
   long_se <- se %>%
     pivot_longer(all_of(vars_vec), names_to = "Covariate", values_to = "ModelSE") %>%
     mutate(ModelSE = as.numeric(ModelSE)) %>%
-    select(Method, ID, Covariate, ModelSE)
+    select(Design, Method, ID, Covariate, ModelSE)
 
   long_ci <- ci %>%
     pivot_longer(-c(Design, Method, ID), names_to = "key", values_to = "value") %>%
     mutate(bound = ifelse(grepl("\\.lower$", key), "Lower", "Upper"),
            Covariate = sub("\\.(lower|upper)$", "", key),
-           value = as.numeric(value)) %>%
-    select(Method, ID, Covariate, bound, value) %>%
+           value = as.numeric(value),
+           value = ifelse(value > 0, log(value), NA_real_)) %>%
+    select(Design, Method, ID, Covariate, bound, value) %>%
     pivot_wider(names_from = bound, values_from = value)
 
   per_rep <- long_coeff %>%
     filter(Method != "VAL") %>%
-    select(Method, ID, Covariate, Coefficient) %>%
+    select(Design, Method, ID, Covariate, Coefficient) %>%
     left_join(truth,   by = "Covariate") %>%
-    left_join(long_se, by = c("Method", "ID", "Covariate")) %>%
-    left_join(long_ci, by = c("Method", "ID", "Covariate")) %>%
-    group_by(Method, Covariate) %>%
-    mutate(EmpSE = sd(Coefficient, na.rm = TRUE),
-           mean_bias_log = mean(log(Coefficient), na.rm = TRUE) - log(Truth)) %>%
+    left_join(long_se, by = c("Design", "Method", "ID", "Covariate")) %>%
+    left_join(long_ci, by = c("Design", "Method", "ID", "Covariate")) %>%
+    group_by(Design, Method, Covariate) %>%
+    mutate(EmpSE     = sd(Coefficient, na.rm = TRUE),
+           mean_bias = mean(Coefficient, na.rm = TRUE) - Truth) %>%
     ungroup()
 
   per_rep %>%
-    group_by(Method, Covariate) %>%
+    group_by(Design, Method, Covariate) %>%
     summarise(
       Mean_Percent_Bias    = mean((Coefficient - Truth) / Truth * 100, na.rm = TRUE),
       Empirical_SE         = first(EmpSE),
-      Mean_SE              = mean(ModelSE, na.rm = TRUE),   # mean model-based SE (Mean SE)
+      Mean_SE              = mean(ModelSE, na.rm = TRUE),
       RMSE                 = sqrt(mean((Coefficient - Truth)^2, na.rm = TRUE)),
       Nominal_Coverage     = mean(Truth >= Lower & Truth <= Upper, na.rm = TRUE),
       Oracle_Coverage_SE   = mean(Truth >= Coefficient - z * EmpSE &
                                   Truth <= Coefficient + z * EmpSE, na.rm = TRUE),
-      Oracle_Coverage_Bias = mean(log(Truth) >= (log(Coefficient) - mean_bias_log) - z * ModelSE &
-                                  log(Truth) <= (log(Coefficient) - mean_bias_log) + z * ModelSE, na.rm = TRUE),
+      Oracle_Coverage_Bias = mean(Truth >= (Coefficient - mean_bias) - z * ModelSE &
+                                  Truth <= (Coefficient - mean_bias) + z * ModelSE, na.rm = TRUE),
       .groups = "drop"
     ) %>%
     mutate(SampleType = sample_type)
@@ -73,8 +74,8 @@ summarise_one <- function(sample_type) {
 
 summary_table <- bind_rows(lapply(sample_types, summarise_one)) %>%
   mutate(Covariate = factor(Covariate, levels = vars_vec)) %>%
-  select(SampleType, Method, Covariate, everything()) %>%
-  arrange(SampleType, Method, Covariate)
+  select(SampleType, Design, Method, Covariate, everything()) %>%
+  arrange(SampleType, Design, Method, Covariate)
 
 results_dir <- file.path(sim_root, "results")
 dir.create(results_dir, recursive = TRUE, showWarnings = FALSE)

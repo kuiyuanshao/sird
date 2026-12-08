@@ -54,17 +54,14 @@ cat(sprintf("Task %d handling replicates %d to %d for design: %s\n",
 configs <- readRDS("./data/Config/best_config_mixgb.rds")
 
 do_mixgb <- function(samp, prms, nm, digit, data) {
-  tm <- system.time({
-    mixgb_imp <- mixgb(samp, m = 20, xgb.params = prms$params,
-                       initial.fac = "sample", nrounds = prms$nrounds)
-  })
+  mixgb_imp <- mixgb(samp, m = 20, xgb.params = prms$params,
+                     initial.fac = "sample", nrounds = prms$nrounds)
   mixgb_imp <- lapply(mixgb_imp, function(dat){
     match_types(as.data.frame(dat), data)
   })
 
   save_file <- file.path(sim_root, nm, "mixgb", paste0(digit, ".RData"))
-  save(mixgb_imp, tm, file = save_file, compress = "xz", compression_level = 6)
-  return(tm[["elapsed"]])
+  save(mixgb_imp, file = save_file, compress = "xz", compression_level = 6)
 }
 
 process_design <- function(design_name, digit, complete_data) {
@@ -79,13 +76,10 @@ process_design <- function(design_name, digit, complete_data) {
       mutate(across(all_of(data_info$cat_vars), as.factor, .names = "{.col}"),
              across(all_of(data_info$num_vars), safe_numeric, .names = "{.col}"))
 
-    elapsed_time <- do_mixgb(samp, configs, design_name, digit, complete_data)
-    return(data.frame(Design = design_name, Replicate = as.integer(digit), Time_Seconds = elapsed_time, stringsAsFactors = FALSE))
+    do_mixgb(samp, configs, design_name, digit, complete_data)
   }
   return(NULL)
 }
-
-timing_records <- list()
 
 for (i in first_rep:last_rep) {
   digit <- stringr::str_pad(i, 4, pad = "0")
@@ -93,40 +87,24 @@ for (i in first_rep:last_rep) {
   data <- read.csv("./data/data.csv")
 
   if (sampling_design %in% c("SRS", "All")) {
-    res <- process_design("SRS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("SRS", digit, data)
   }
   if (sampling_design %in% c("RS", "All")) {
-    res <- process_design("RS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("RS", digit, data)
   }
   if (sampling_design %in% c("WRS", "All")) {
-    res <- process_design("WRS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("WRS", digit, data)
   }
   if (sampling_design %in% c("SFS", "All")) {
-    res <- process_design("SFS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("SFS", digit, data)
   }
   if (sampling_design %in% c("ODS_TAIL", "All")) {
-    res <- process_design("ODS_TAIL", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("ODS_TAIL", digit, data)
   }
   if (sampling_design %in% c("Neyman_ODS", "All")) {
-    res <- process_design("Neyman_ODS", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Neyman_ODS", digit, data)
   }
   if (sampling_design %in% c("Neyman_INF", "All")) {
-    res <- process_design("Neyman_INF", digit, data)
-    if (!is.null(res)) timing_records[[length(timing_records) + 1]] <- res
+    process_design("Neyman_INF", digit, data)
   }
-}
-
-if (length(timing_records) > 0) {
-  timing_df <- do.call(rbind, timing_records)
-  time_dir <- file.path(sim_root, "time")
-  dir.create(time_dir, recursive = TRUE, showWarnings = FALSE)
-  csv_file <- file.path(time_dir, sprintf("mixgb_iteration_times_task_%d.csv", task_id))
-  write.csv(timing_df, file = csv_file, row.names = FALSE)
-  cat(sprintf("Saved timing data to %s\n", csv_file))
 }

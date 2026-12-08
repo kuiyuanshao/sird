@@ -1,18 +1,3 @@
-# =============================================================================
-# 08_generate_dispersion_figure.R
-#
-# Companion to Figure 3.1 (fig:gain_underdispersion), extended to every
-# imputation method under Nutrition simulation. For a single replicate under
-# simple random sampling, it plots the Gaussian outcome against the (imputed)
-# exposure for the unvalidated units, one panel per method, together with the
-# true reference fit. Output: simulations/results/simII_imputation_dispersion.pdf,
-# included in Appendix C.
-#
-# The panel content and styling deliberately mirror Figure 3.1: translucent
-# grey points, a solid within-panel linear fit, and the dashed true-regression
-# line repeated in every panel so the change in slope is directly readable.
-# =============================================================================
-
 suppressMessages({
   library(mice)
   library(arrow)
@@ -21,49 +6,43 @@ suppressMessages({
 
 dir.create("simulations/results", recursive = TRUE, showWarnings = FALSE)
 
-rep_id  <- "0001"                 # first replicate
+rep_id  <- "0001"
 sim_dir <- file.path("simulations", "SRS")
 out_pdf <- "simulations/results/simII_imputation_dispersion.pdf"
 
-n_show  <- 2500                   # unvalidated units shown per panel (same units across panels)
+n_show  <- 2500
 set.seed(1)
 
-# ---- truth (full population for this replicate) -----------------------------
 true_env <- new.env()
 load(file.path("data", "True", paste0(rep_id, ".RData")), envir = true_env)
-truth <- true_env$data            # true ln_na_true, sbp, id (no R column)
+truth <- true_env$data
 
-# ---- validation indicator from an imputed dataset (shared sampling) ---------
 mice_env <- new.env()
 load(file.path(sim_dir, "mice", paste0(rep_id, ".RData")), envir = mice_env)
-mice_d1  <- complete(mice_env$mice_imp, 1)          # id, R, ln_na_true (imputed), sbp
+mice_d1  <- complete(mice_env$mice_imp, 1)
 r0_ids   <- mice_d1$id[mice_d1$R == 0]
 show_ids <- sample(r0_ids, min(n_show, length(r0_ids)))
 
-# unvalidated units of one completed dataset: (imputed) exposure and outcome
 get_unval <- function(df) {
   df <- df[df$R == 0 & df$id %in% show_ids, ]
   data.frame(id = df$id, exposure = df$ln_na_true, sbp = df$sbp)
 }
 read_first_imp <- function(name) {
   d <- as.data.frame(read_parquet(file.path(sim_dir, name, paste0(rep_id, ".parquet"))))
-  if ("imp_id" %in% names(d)) d <- d[d$imp_id == min(d$imp_id), ]   # first imputation
+  if ("imp_id" %in% names(d)) d <- d[d$imp_id == min(d$imp_id), ]
   d
 }
 
-# ---- reference (true exposure) for the same unvalidated units ---------------
 truth_r <- merge(truth[, c("id", "ln_na_true", "sbp")], mice_d1[, c("id", "R")], by = "id")
 ref_df  <- data.frame(id = truth_r$id[truth_r$R == 0],
                       exposure = truth_r$ln_na_true[truth_r$R == 0],
                       sbp = truth_r$sbp[truth_r$R == 0])
 ref_df  <- ref_df[ref_df$id %in% show_ids, ]
 
-# reference regression: fit on the true exposure of the unvalidated units
 ref_fit <- lm(sbp ~ exposure, data = ref_df)
 ref_int <- unname(coef(ref_fit)[1])
 ref_slp <- unname(coef(ref_fit)[2])
 
-# ---- assemble one long data frame, one block per panel ----------------------
 rf_env <- new.env(); load(file.path(sim_dir, "rf",    paste0(rep_id, ".RData")), envir = rf_env)
 mx_env <- new.env(); load(file.path(sim_dir, "mixgb", paste0(rep_id, ".RData")), envir = mx_env)
 
@@ -83,7 +62,6 @@ plot_df$method <- factor(plot_df$method,
 
 cat("panel counts:\n"); print(table(plot_df$method))
 
-# ---- plot (mirrors Figure 3.1) ----------------------------------------------
 p <- ggplot(plot_df, aes(x = exposure, y = sbp)) +
   geom_point(colour = "grey55", alpha = 0.15, size = 0.45, shape = 16) +
   geom_abline(intercept = ref_int, slope = ref_slp,

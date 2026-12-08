@@ -1,9 +1,6 @@
 import pandas as pd
 import torch
 from sklearn.preprocessing import OneHotEncoder
-from sklearn.preprocessing import QuantileTransformer
-from scipy.interpolate import PchipInterpolator
-from scipy.stats import norm, gaussian_kde
 import numpy as np
 
 class DataTransformer:
@@ -12,29 +9,52 @@ class DataTransformer:
         self.config = config
         self.df_raw = None
         self.df_transformed = None
-        self.valid_rows = None
 
         self.mins = {}
-        self.shift = {}
         self.num_models = {}
         self.cat_encoders = {}
         self.Q_matrices = {}
 
-        self.pair_map = None
         self.generated_columns = None
 
         processing_cfg = self.config.get("processing", {})
-        self.norm_type = processing_cfg.get('normalization', "zscore")
         self.log = processing_cfg.get('log', True)
-        self.anchor = processing_cfg.get('anchor', False)
+        self.drop_constant_conditions = processing_cfg.get("drop_constant_conditions", False)
+        self.dropped_constant_conditions = ()
+        self.valid_mask = None
         self.discrete = self.config.get("diffusion", {}).get("discrete", "Multinomial")
-        self.q_block_matrix = None
+
+    @staticmethod
+    def _phase_two_validation_mask(raw, data_info):
+        target = next((v for v in data_info.get("phase2_vars", []) if "_mode" not in v), None)
+        if target in raw:
+            return raw[target].notna().to_numpy()
+        return np.ones(len(raw), dtype=bool)
+
+    def _identify_constant_conditions(self, df):
+        if not self.drop_constant_conditions or not (self.valid_mask.any() and (~self.valid_mask).any()):
+            return ()
+        excluded = set(self.data_info.get("phase1_vars", [])) | set(self.data_info.get("phase2_vars", []))
+        aux_cols = [
+            col for col in list(self.data_info.get("num_vars", [])) + list(self.data_info.get("cat_vars", []))
+            if col in df.columns and col not in excluded
+        ]
+        if not aux_cols:
+            return ()
+        raw_aux = df[aux_cols]
+        validated_unique = raw_aux.loc[self.valid_mask].nunique(dropna=False)
+        unvalidated_unique = raw_aux.loc[~self.valid_mask].nunique(dropna=False)
+        constant_in_both = validated_unique.eq(1) & unvalidated_unique.eq(1)
+        return tuple(constant_in_both[constant_in_both].index)
 
     def fit(self, df):
+        self.valid_mask = self._phase_two_validation_mask(df, self.data_info)
+        self.dropped_constant_conditions = self._identify_constant_conditions(df)
         self.df_raw = df.copy()
         self._clean_categorical_strings(self.df_raw)
         self.df_transformed = self.df_raw.copy()
 
+        self.mins.clear()
         if self.log:
             self._fit_apply_log()
         self._fit_numeric()
@@ -56,7 +76,7 @@ class DataTransformer:
         out_df = df.copy()
         out_df = self._inverse_categorical(out_df)
         out_df = self._inverse_numeric(out_df)
-        if self.log:
+        if self.mins:
             out_df = self._inverse_log(out_df)
 
         return out_df
@@ -94,6 +114,8 @@ class DataTransformer:
                 processed_numerics.update([p1, p2])
 
         for col in self.data_info['num_vars']:
+            if col in self.dropped_constant_conditions:
+                continue
             if col not in processed_numerics and col in self.df_transformed.columns:
                 vals = pd.to_numeric(self.df_transformed[col], errors='coerce')
                 shift = vals.min()
@@ -109,194 +131,31 @@ class DataTransformer:
         return df
 
     def _fit_numeric(self):
-        p1_vars = self.data_info.get('phase1_vars', [])
-        p2_vars = self.data_info.get('phase2_vars', [])
-        self.pair_map = {p2: p1 for p1, p2 in
-                         zip(self.data_info.get('phase1_vars', []), self.data_info.get('phase2_vars', []))}
-
         for col in self.data_info['num_vars']:
-            if col not in self.df_transformed.columns:
+            if col in self.dropped_constant_conditions:
                 continue
-
-            data = self.df_transformed[col].dropna().values.reshape(-1, 1)
-            n_quant = min(len(data), 1000)
-
-            if col in p1_vars or (col not in p1_vars and col not in p2_vars):
-                if self.norm_type == "quantile":
-                    qt = QuantileTransformer(output_distribution='normal', n_quantiles=n_quant,
-                                             random_state=42)
-                    qt.fit(data)
-                    self.num_models[col] = {
-                        'type': 'quantile',
-                        'model': qt
-                    }
-                elif self.norm_type == "minmax":
-                    self.num_models[col] = self._fit_minmax(data)
-
-                elif self.norm_type == "spline":
-                    self.num_models[col] = self._fit_spline(data)
-                else:
-                    self.num_models[col] = self._fit_zscore(data)
-
-        for col in self.data_info['num_vars']:
-            if col in p2_vars:
-                data_p2 = self.df_transformed[col].dropna().values.reshape(-1, 1)
-                n_quant_p2 = min(len(data_p2), 1000)
-
-                if self.anchor:
-                    anchor_col = self.pair_map.get(col)
-                    if anchor_col and anchor_col in self.num_models:
-                        anchor_model = self.num_models[anchor_col]
-                        self.num_models[col] = anchor_model
-                    else:
-                        self.num_models[col] = self._fit_zscore(data_p2)
-                else:
-                    if self.norm_type == "quantile":
-                        qt = QuantileTransformer(output_distribution='normal', n_quantiles=n_quant_p2,
-                                                 random_state=42)
-                        qt.fit(data_p2)
-                        self.num_models[col] = {
-                            'type': 'quantile',
-                            'model': qt
-                        }
-                    elif self.norm_type == "kde_spline":
-                        self.num_models[col] = self._fit_kde_spline(data_p2)
-                    elif self.norm_type == "minmax":
-                        self.num_models[col] = self._fit_minmax(data_p2)
-                    elif self.norm_type == "spline":
-                        self.num_models[col] = self._fit_spline(data_p2)
-                    else:
-                        self.num_models[col] = self._fit_zscore(data_p2)
-
-    def _fit_zscore(self, data):
-        return {'type': 'zscore', 'mean': float(np.mean(data)), 'std': float(np.std(data))}
-
-    def _fit_spline(self, data):
-        data = data.flatten()
-        x_unique, indices = np.unique(data, return_inverse=True)
-        if len(x_unique) < 2:
-            return {'type': 'zscore', 'mean': float(np.mean(data)), 'std': float(1e-6)}
-        counts = np.bincount(indices)
-        u_unique = (np.cumsum(counts) - 0.5 * counts) / data.size
-        forward_spline = PchipInterpolator(x_unique, u_unique)
-        inverse_spline = PchipInterpolator(u_unique, x_unique)
-
-        return {
-            'type': 'spline',
-            'forward': forward_spline,
-            'inverse': inverse_spline,
-            'u_min': float(u_unique.min()),
-            'u_max': float(u_unique.max())
-        }
-
-    def _fit_kde_spline(self, data):
-        data = data.flatten()
-        x_unique = np.unique(data)
-
-        if len(x_unique) < 2 or np.std(data) < 1e-6:
-            return {'type': 'zscore', 'mean': float(np.mean(data)), 'std': float(1e-6)}
-
-        try:
-            kde = gaussian_kde(data)
-        except np.linalg.LinAlgError:
-            return {'type': 'zscore', 'mean': float(np.mean(data)), 'std': float(np.std(data) + 1e-6)}
-
-        data_min, data_max = np.min(data), np.max(data)
-        margin = (data_max - data_min) * 0.1
-        margin = margin if margin > 0 else 1.0
-
-        x_grid = np.linspace(data_min - margin, data_max + margin, 1000)
-        pdf_grid = kde(x_grid)
-        pdf_grid = np.maximum(pdf_grid, 1e-10)
-
-        cdf_grid = np.cumsum(pdf_grid)
-        cdf_grid = cdf_grid / cdf_grid[-1]
-        forward_spline = PchipInterpolator(x_grid, cdf_grid)
-        inverse_spline = PchipInterpolator(cdf_grid, x_grid)
-
-        return {
-            'type': 'kde_spline',
-            'forward': forward_spline,
-            'inverse': inverse_spline,
-            'u_min': float(cdf_grid[0]),
-            'u_max': float(cdf_grid[-1])
-        }
-
-    def _fit_minmax(self, data):
-        return {'type': 'minmax', 'min': float(np.min(data)), 'max': float(np.max(data))}
+            if col in self.df_transformed.columns:
+                data = self.df_transformed[col].dropna().values
+                self.num_models[col] = {
+                    'mean': float(np.mean(data)), 'std': float(np.std(data))
+                }
 
     def _transform_numeric(self, df):
         collected = {}
-        epsilon = 1e-6
-        for col in self.data_info['num_vars']:
-            if col not in df.columns: continue
+        for col, model in self.num_models.items():
+            if col not in df.columns:
+                continue
             vals = pd.to_numeric(df[col], errors='coerce').values.astype(np.float32)
             mask = ~np.isnan(vals)
-
-            model = self.num_models.get(col)
-
-            if model is None:
-                collected[col] = np.zeros(vals.shape, dtype=np.float32)
-                continue
-
-            res_val = np.zeros(vals.shape, dtype=np.float32)
-            valid_data = vals[mask].reshape(-1, 1)
-
-            if model['type'] == 'zscore':
-                if mask.sum() > 0:
-                    res_val[mask] = (vals[mask] - model['mean']) / (model['std'] + epsilon)
-                collected[col] = res_val
-            elif model['type'] == 'quantile':
-                if mask.sum() > 0:
-                    res_val[mask] = model['model'].transform(valid_data).flatten()
-                res_val[~mask] = 0.0
-                collected[col] = res_val
-            elif model['type'] == 'minmax':
-                if mask.sum() > 0:
-                    res_val[mask] = (vals[mask] - model['min']) / (model['max'] - model['min'] + epsilon)
-                collected[col] = res_val
-            elif model['type'] == 'spline':
-                if mask.sum() > 0:
-                    valid_x = vals[mask]
-                    u = model['forward'](valid_x)
-                    u_clamped = np.clip(u, epsilon, 1.0 - epsilon)
-                    res_val[mask] = norm.ppf(u_clamped).astype(np.float32)
-                res_val[~mask] = 0.0
-                collected[col] = res_val
-            elif model['type'] == 'kde_spline':
-                if mask.sum() > 0:
-                    valid_x = vals[mask]
-                    u = model['forward'](valid_x)
-                    u_clamped = np.clip(u, epsilon, 1.0 - epsilon)
-                    res_val[mask] = norm.ppf(u_clamped).astype(np.float32)
-
-                res_val[~mask] = 0.0
-                collected[col] = res_val
+            standardised = np.zeros(vals.shape, dtype=np.float32)
+            standardised[mask] = (vals[mask] - model['mean']) / (model['std'] + 1e-6)
+            collected[col] = standardised
         return collected
 
     def _inverse_numeric(self, df):
-        epsilon = 1e-6
-        for col in self.data_info['num_vars']:
-            if col not in df.columns: continue
-            model = self.num_models.get(col)
-            if not model: continue
-            if model['type'] == 'zscore':
-                df[col] = df[col] * (model['std'] + epsilon) + model['mean']
-            elif model['type'] == 'quantile':
-                data = df[col].values.reshape(-1, 1)
-                df[col] = model['model'].inverse_transform(data).flatten()
-            elif model['type'] == 'minmax':
-                df[col] = df[col] * (model['max'] - model['min'] + epsilon) + model['min']
-            elif model['type'] == 'spline':
-                z = df[col].values
-                u = norm.cdf(z)
-                u_clamped = np.clip(u, model['u_min'], model['u_max'])
-                df[col] = model['inverse'](u_clamped).astype(np.float32)
-            elif model['type'] == 'kde_spline':
-                z = df[col].values
-                u = norm.cdf(z)
-                u_clamped = np.clip(u, model['u_min'], model['u_max'])
-                df[col] = model['inverse'](u_clamped).astype(np.float32)
+        for col, model in self.num_models.items():
+            if col in df.columns:
+                df[col] = df[col] * (model['std'] + 1e-6) + model['mean']
         return df
 
     def _fit_categorical(self):
@@ -315,7 +174,8 @@ class DataTransformer:
                 pair_unions[p2] = pair_unions[p1]
 
         for col in self.data_info['cat_vars']:
-            if col not in self.df_transformed.columns: continue
+            if col in self.dropped_constant_conditions or col not in self.df_transformed.columns:
+                continue
             series = self.df_transformed[col].dropna().astype(str)
             series_valid = series[~series.isin(["nan", "None", "NaN"])]
             original_cats = series_valid.unique()

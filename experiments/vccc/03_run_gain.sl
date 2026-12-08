@@ -5,15 +5,12 @@
 #SBATCH --array=1-25
 #SBATCH --time=96:00:00
 #SBATCH --partition=milan
-# #SBATCH --partition=gpu
-# #SBATCH --gpus-per-node=A100:1
 
 module purge
-# module load CUDA/11.0.2
 module load Python/3.11.3-gimkl-2022a
 
 export PYTHONNOUSERSITE=1
-source "${VIRTUAL_ENV_PATH:?Set VIRTUAL_ENV_PATH to your Python environment}/bin/activate"
+source "${VIRTUAL_ENV_PATH:-/nesi/nobackup/uoa04264/sird-laplace-venv}/bin/activate"
 
 echo "Job Started. Array Task ID: $SLURM_ARRAY_TASK_ID"
 

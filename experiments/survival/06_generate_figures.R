@@ -2,8 +2,11 @@ suppressMessages(lapply(c("ggplot2","dplyr","ggh4x"), require, character.only=TR
 ne <- new.env(); load("./simulations/results/results_COMBINED.RData", envir=ne)
 OUT <- "./simulations/results"; dir.create(OUT, recursive=TRUE, showWarnings=FALSE)
 
-fig_methods <- c("CC","MICE-PMM","MICE-RF","MIXGB","GAIN","RAKING","SIRD")
-method_disp <- setNames(fig_methods, fig_methods); mlev <- fig_methods; face_vec <- ifelse(mlev %in% c("SIRD"),"bold","plain")
+fig_methods <- c("CC","MICE-PMM","MICE-RF","MIXGB","GAIN","RAKING","SIRD","SIRD_LAPLACE")
+method_disp <- setNames(fig_methods, fig_methods)
+method_disp["SIRD_LAPLACE"] <- "SIRD-Laplace"
+mlev <- unname(method_disp)
+face_vec <- ifelse(mlev %in% c("SIRD", "SIRD-Laplace"), "bold", "plain")
 design_disp <- c(SRS="SRS",BALANCE="Balanced",NEYMAN="Neyman-IF"); dlev <- c("SRS","Balanced","Neyman-IF")
 design_cols <- c("SRS"="#999999","Balanced"="#1F78B4","Neyman-IF"="#FF7F00")
 scen_lev <- c("SampleE","SampleOE")

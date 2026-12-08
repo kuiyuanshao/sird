@@ -66,25 +66,20 @@ do_oracle <- function(dat, nm, digit) {
   meth[] <- ""
   meth[c("ln_na_true", "ln_k_true", "ln_kcal_true", "ln_protein_true")] <- "norm"
 
-  tm <- system.time({
-    oracle_imp <- tryCatch(
-      mice(dat, m = 20, print = FALSE, maxit = 1,
-           predictorMatrix = pred,
-           method = meth,
-           remove.collinear = FALSE,
-           maxcor = 1.0001,
-           eps = 0),
-      error = identity
-    )
-  })
+  oracle_imp <- tryCatch(
+    mice(dat, m = 20, print = FALSE, maxit = 1,
+         predictorMatrix = pred,
+         method = meth,
+         remove.collinear = FALSE,
+         maxcor = 1.0001,
+         eps = 0),
+    error = identity
+  )
 
   if (!inherits(oracle_imp, "error")) {
-    cat(sprintf("System time: user=%.3fs sys=%.3fs elapsed=%.3fs\n",
-                tm[["user.self"]], tm[["sys.self"]], tm[["elapsed"]]))
-
     save_file <- file.path(sim_root, nm, "oracle", paste0(digit, ".RData"))
     save(oracle_imp, file = save_file, compress = "xz", compression_level = 6)
-    return(tm[["elapsed"]])
+    return(invisible(NULL))
   }
 
   cat(sprintf("Oracle failed (%s)\n", oracle_imp$message))
@@ -103,8 +98,7 @@ process_design <- function(design_name, digit, complete_data) {
       mutate(across(all_of(data_info$cat_vars), as.factor),
              across(all_of(data_info$num_vars), safe_numeric))
 
-    elapsed_time <- do_oracle(samp, design_name, digit)
-    return(data.frame(Design = design_name, Replicate = as.integer(digit), Time_Seconds = elapsed_time, stringsAsFactors = FALSE))
+    do_oracle(samp, design_name, digit)
   }
   return(NULL)
 }

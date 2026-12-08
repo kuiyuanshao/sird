@@ -32,6 +32,8 @@ method_mapping <- c(
   "raking" = "RAKING",
 
   "sird" = "SIRD",
+  "sird_bootstrap" = "SIRD_BOOTSTRAP",
+  "sird_laplace" = "SIRD_LAPLACE",
   "tabcsdi" = "TABCSDI",
   "gain" = "GAIN"
 )
@@ -43,8 +45,69 @@ retrieveEst <- function(method) {
   out_method <- unname(method_mapping[method])
   sampling_designs <- c("SRS", "RS", "WRS", "SFS", "ODS_TAIL", "Neyman_ODS", "Neyman_INF")
 
+  incremental <- method == "sird_laplace"
+  vars_vec <- c("Intercept", "ln_na_true", "c_age", "c_bmi", "high_chol", "usborn", "female", "bkg_pr", "bkg_o", "ln_na_true:c_age")
+  model_columns <- unique(c("imp_id", all.vars(f_sbp), all.vars(f_htn)))
+  output_file <- function(prefix) {
+    file.path(out_dir, paste0("results_", prefix, "_", out_method, ".RData"))
+  }
+  result_key <- function(data) paste(data$Design, data$ID, sep = "/")
+  read_results <- function(prefix) {
+    file <- output_file(prefix)
+    if (!file.exists(file)) return(NULL)
+    read_env <- new.env()
+    load(file, envir = read_env)
+    mget(c("coeff", "se", "ci"), envir = read_env, inherits = FALSE)
+  }
+  completed <- character()
+  if (incremental) {
+    saved_sbp <- read_results("SBP")
+    saved_htn <- read_results("HTN")
+    if (!is.null(saved_sbp) && !is.null(saved_htn)) {
+      completed <- Reduce(intersect, lapply(c(saved_sbp, saved_htn), result_key))
+    }
+    cat(sprintf("Laplace: %d design/replicate pairs already extracted.\n", length(completed)))
+  }
+
+  save_results <- function(coeff, se, ci, prefix) {
+    if (is.null(coeff)) return(invisible(NULL))
+    coeff <- setNames(as.data.frame(coeff, stringsAsFactors = FALSE), c(vars_vec, "Design", "Method", "ID"))
+    se <- setNames(as.data.frame(se, stringsAsFactors = FALSE), c(vars_vec, "Design", "Method", "ID"))
+    ci <- setNames(as.data.frame(ci, stringsAsFactors = FALSE),
+                   c(paste0(vars_vec, ".lower"), paste0(vars_vec, ".upper"), "Design", "Method", "ID"))
+
+    file <- output_file(prefix)
+    if (incremental) {
+      saved <- read_results(prefix)
+      if (!is.null(saved)) {
+        merge_results <- function(old, new) {
+          rows <- rbind(old, new)
+          rows <- rows[!duplicated(result_key(rows), fromLast = TRUE), , drop = FALSE]
+          rows[order(rows$ID, match(rows$Design, toupper(sampling_designs))), , drop = FALSE]
+        }
+        coeff <- merge_results(saved$coeff, coeff)
+        se <- merge_results(saved$se, se)
+        ci <- merge_results(saved$ci, ci)
+      }
+      temporary <- tempfile(tmpdir = out_dir)
+      on.exit(unlink(temporary))
+      save(coeff, se, ci, file = temporary)
+      if (!file.rename(temporary, file)) stop("Cannot replace ", file)
+    } else {
+      save(coeff, se, ci, file = file)
+    }
+    invisible(NULL)
+  }
+
   for (i in 1:500) {
     digit <- stringr::str_pad(i, 4, pad = "0")
+    cohort_designs <- sampling_designs
+    if (incremental) {
+      keys <- paste(toupper(sampling_designs), digit, sep = "/")
+      paths <- file.path(sim_root, sampling_designs, method, paste0(digit, ".parquet"))
+      cohort_designs <- sampling_designs[file.exists(paths) & !keys %in% completed]
+      if (!length(cohort_designs)) next
+    }
     cat("Current:", digit, "\n")
     true_file <- file.path(data_root, "True", paste0(digit, ".RData"))
     if (!file.exists(true_file)) next
@@ -78,12 +141,11 @@ retrieveEst <- function(method) {
       res_htn_ci <- rbind(res_htn_ci, c(suppressMessages(confint(mod_htn))[, 1], suppressMessages(confint(mod_htn))[, 2], "TRUE", out_method, digit))
 
     } else {
-      for (j in sampling_designs) {
+      for (j in cohort_designs) {
         samp_file <- file.path(data_root, "Sample", j, paste0(digit, ".csv"))
         if (!file.exists(samp_file)) next
 
         if (method == "complete_case") {
-          # Genuine complete case: UNWEIGHTED analysis of the validated rows, every design.
           samp <- read.csv(samp_file)
           samp <- match_types(samp, data)
           samp <- samp[!is.na(samp$ln_na_true), ]
@@ -100,9 +162,6 @@ retrieveEst <- function(method) {
           res_htn_ci <- rbind(res_htn_ci, c(suppressMessages(confint(mod_htn))[, 1], suppressMessages(confint(mod_htn))[, 2], toupper(j), out_method, digit))
 
         } else if (method == "ipw") {
-          # Design-weighted (Horvitz-Thompson) complete case = IPW; kept in the pipeline
-          # for the record but NOT reported in the thesis (raking is the design-based
-          # comparator there). Reproduces the previous design-weighted "complete_case".
           samp <- read.csv(samp_file)
           samp <- match_types(samp, data)
           samp <- samp[!is.na(samp$ln_na_true), ]
@@ -142,7 +201,6 @@ retrieveEst <- function(method) {
           res_htn_ci <- rbind(res_htn_ci, c(suppressMessages(confint(mod_htn))[, 1], suppressMessages(confint(mod_htn))[, 2], toupper(j), out_method, digit))
 
         } else if (method == "gain") {
-          # GAIN is single imputation: use model SE/CI directly, no Rubin pooling.
           res_file <- file.path(sim_root, j, method, paste0(digit, ".parquet"))
           if (!file.exists(res_file)) next
           single <- match_types(as.data.frame(read_parquet(res_file)), data)
@@ -172,10 +230,25 @@ retrieveEst <- function(method) {
           res_htn_ci <- rbind(res_htn_ci, c(htn_fit$lower, htn_fit$upper, toupper(j), out_method, digit))
 
         } else {
-          if (method %in% c("sird", "tabcsdi")) {
+          if (method %in% c("sird", "sird_bootstrap", "sird_laplace", "tabcsdi")) {
             res_file <- file.path(sim_root, j, method, paste0(digit, ".parquet"))
             if (!file.exists(res_file)) next
-            multi_impset <- read_parquet(res_file)
+            if (incremental) {
+              multi_impset <- tryCatch(
+                read_parquet(res_file, col_select = all_of(model_columns)),
+                error = function(e) {
+                  message("Pending ", res_file, ": ", conditionMessage(e))
+                  NULL
+                }
+              )
+              if (is.null(multi_impset)) next
+              if (!identical(sort(unique(as.integer(multi_impset$imp_id))), seq_len(20L))) {
+                message("Pending ", res_file, ": expected imp_id 1 to 20.")
+                next
+              }
+            } else {
+              multi_impset <- read_parquet(res_file)
+            }
             multi_impset <- multi_impset %>% group_split(imp_id)
             multi_impset <- lapply(multi_impset, function(d) d %>% select(-imp_id))
           } else {
@@ -187,7 +260,7 @@ retrieveEst <- function(method) {
             multi_impset <- temp_env[[obj_name]]
           }
 
-          if (method %in% c("sird", "tabcsdi", "mixgb")) {
+          if (method %in% c("sird", "sird_bootstrap", "sird_laplace", "tabcsdi", "mixgb")) {
             multi_impset <- lapply(multi_impset, function(dat) match_types(as.data.frame(dat), data))
             imp.mids <- imputationList(multi_impset)
           } else if (method %in% c("mice", "rf")) {
@@ -226,22 +299,12 @@ retrieveEst <- function(method) {
         }
       }
     }
-  }
-
-  vars_vec <- c("Intercept", "ln_na_true", "c_age", "c_bmi", "high_chol", "usborn", "female", "bkg_pr", "bkg_o", "ln_na_true:c_age")
-
-  save_results <- function(coeff, se, ci, prefix) {
-    if (!is.null(coeff)) {
-      coeff <- as.data.frame(coeff, stringsAsFactors = FALSE)
-      names(coeff) <- c(vars_vec, "Design", "Method", "ID")
-
-      se <- as.data.frame(se, stringsAsFactors = FALSE)
-      names(se) <- c(vars_vec, "Design", "Method", "ID")
-
-      ci <- as.data.frame(ci, stringsAsFactors = FALSE)
-      names(ci) <- c(paste0(vars_vec, ".lower"), paste0(vars_vec, ".upper"), "Design", "Method", "ID")
-
-      save(coeff, se, ci, file = file.path(out_dir, paste0("results_", prefix, "_", out_method, ".RData")))
+    if (incremental && !is.null(res_sbp_coeff) && nrow(res_sbp_coeff) >= 70L) {
+      save_results(res_sbp_coeff, res_sbp_se, res_sbp_ci, "SBP")
+      save_results(res_htn_coeff, res_htn_se, res_htn_ci, "HTN")
+      cat(sprintf("Laplace estimates saved through replicate %s.\n", digit))
+      res_sbp_coeff <- res_sbp_se <- res_sbp_ci <- NULL
+      res_htn_coeff <- res_htn_se <- res_htn_ci <- NULL
     }
   }
 
@@ -250,7 +313,9 @@ retrieveEst <- function(method) {
   cat(sprintf("Method %s retrieved\n", out_method))
 }
 
-methods <- names(method_mapping)
+args <- commandArgs(trailingOnly = TRUE)
+methods <- if (length(args)) args else names(method_mapping)
+if (any(!methods %in% names(method_mapping))) stop("Unknown method: ", paste(setdiff(methods, names(method_mapping)), collapse = ", "))
 for (method in methods) {
   retrieveEst(method)
 }
@@ -311,33 +376,3 @@ combine <- function() {
 }
 
 combine()
-
-combine_times <- function() {
-  time_dir <- file.path(sim_root, "time")
-  if (!dir.exists(time_dir)) { cat("No time/ directory; skipping timing bind.\n"); return(invisible(NULL)) }
-  time_methods <- c("mice", "rf", "mixgb", "raking", "gain", "sird", "tabcsdi")
-  recs <- list()
-  for (m in time_methods) {
-    fs <- list.files(time_dir, pattern = sprintf("(^|_)%s_.*iteration_times.*\\.csv$", m), full.names = TRUE)
-    for (f in fs) {
-      d <- tryCatch(read.csv(f), error = function(e) NULL)
-      if (is.null(d) || !("Time_Seconds" %in% names(d))) next
-      recs[[length(recs) + 1]] <- data.frame(
-        Method = unname(method_mapping[m]),
-        Design = if ("Design" %in% names(d)) as.character(d$Design) else NA_character_,
-        Time_Seconds = as.numeric(d$Time_Seconds),
-        stringsAsFactors = FALSE
-      )
-    }
-  }
-  if (!length(recs)) { cat("No timing files found in", time_dir, "\n"); return(invisible(NULL)) }
-  combined_times <- do.call(rbind, recs)
-  rownames(combined_times) <- NULL
-  save(combined_times, file = file.path(out_dir, "results_TIMES.RData"))
-  write.csv(combined_times, file = file.path(out_dir, "results_TIMES.csv"), row.names = FALSE)
-  cat(sprintf("Bound %d timing datapoints across %d methods -> %s\n",
-              nrow(combined_times), length(unique(combined_times$Method)),
-              file.path(out_dir, "results_TIMES.RData")))
-}
-
-combine_times()

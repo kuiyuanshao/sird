@@ -363,7 +363,6 @@ class TabCSDI(nn.Module):
         time_embed = self.time_embedding(observed_tp, self.emb_time_dim)
         time_embed = time_embed.unsqueeze(2).expand(-1, -1, K, -1)
 
-        # target_dim hardcoded to 1: tabular data has no target_dim variable
         feature_embed = self.embed_layer(torch.arange(1).to(self.device))
         feature_embed = feature_embed.unsqueeze(0).unsqueeze(0).expand(B, L, -1, -1)
 

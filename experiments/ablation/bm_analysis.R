@@ -1,9 +1,8 @@
-# SIRD between-imputation-variance (B_m) study: Cox / SBP / HTN. Run with wd = SIRD/ablation.
 source("../../R/ablation_analysis.R")
 
-bm_methods       <- c("None", "Bootstrap", "MC-Dropout", "SWAG")
-surv_method_map  <- c(MULTINOMIAL = "None", BOOTSTRAP = "Bootstrap", DROPOUT = "MC-Dropout", SWAG = "SWAG")
-nutri_method_map <- c(NONE = "None", BOOTSTRAP = "Bootstrap", DROPOUT = "MC-Dropout", SWAG = "SWAG")
+bm_methods       <- c("None", "Bootstrap", "Laplace", "MC-Dropout", "SWAG")
+surv_method_map  <- c(MULTINOMIAL = "None", BOOTSTRAP = "Bootstrap", LAPLACE = "Laplace", DROPOUT = "MC-Dropout", SWAG = "SWAG")
+nutri_method_map <- c(NONE = "None", BOOTSTRAP = "Bootstrap", LAPLACE = "Laplace", DROPOUT = "MC-Dropout", SWAG = "SWAG")
 bm_models        <- c("Cox", "SBP (Gaussian)", "HTN (Binomial)")
 
 surv_var_class <- c(
@@ -93,8 +92,22 @@ surv_long <- tidy_bm_long(surv_env$combined_resultBm, "Cox",
                           surv_method_map, surv_var_class, ablation_vars_vec)
 
 cat("\n=== nutri SBP / HTN B_m: retrieving from simulations/NUTRI ===\n")
-nutri_dirs <- c("NONE", "BOOTSTRAP", "DROPOUT", "SWAG")
-nutri_bm   <- lapply(nutri_dirs, retrieve_bm_nutri)
+nutri_dirs <- c("NONE", "BOOTSTRAP", "LAPLACE", "DROPOUT", "SWAG")
+prev_sbp <- prev_htn <- NULL
+if (file.exists(bm_path("NUTRI", "RData"))) {
+  prev_env <- new.env()
+  load(bm_path("NUTRI", "RData"), envir = prev_env)
+  prev_sbp <- prev_env$combined_bm_SBP
+  prev_htn <- prev_env$combined_bm_HTN
+}
+nutri_bm <- lapply(nutri_dirs, function(d) {
+  fresh <- retrieve_bm_nutri(d)
+  if (!is.null(fresh$SBP)) return(fresh)
+  list(
+    SBP = if (!is.null(prev_sbp)) prev_sbp[prev_sbp$Method == d, , drop = FALSE] else NULL,
+    HTN = if (!is.null(prev_htn)) prev_htn[prev_htn$Method == d, , drop = FALSE] else NULL
+  )
+})
 
 combined_bm_SBP <- `rownames<-`(do.call(rbind, lapply(nutri_bm, `[[`, "SBP")), NULL)
 combined_bm_HTN <- `rownames<-`(do.call(rbind, lapply(nutri_bm, `[[`, "HTN")), NULL)

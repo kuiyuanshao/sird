@@ -171,16 +171,13 @@ search_space = ps(
   colsample_bytree  = p_dbl(lower = 0.5, upper = 0.9)
 )
 
-tm <- system.time({
-  tune_srs <- tune_mixgb(
-    data = samp,
-    data_info = data_info_srs,
-    search_space = search_space,
-    log_path = "mixgb_tuning_results.csv",
-    n_evals = 42, m = 5, folds = 3
-  )
-})
-save(tm, file = "mixgb_tuning_time.RData")
+tune_srs <- tune_mixgb(
+  data = samp,
+  data_info = data_info_srs,
+  search_space = search_space,
+  log_path = "mixgb_tuning_results.csv",
+  n_evals = 42, m = 5, folds = 3
+)
 
 
 mixgb_tuning_results <- read.csv("mixgb_tuning_results.csv")

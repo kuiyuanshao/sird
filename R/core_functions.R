@@ -1,5 +1,3 @@
-# Core helpers shared verbatim by every dataset's 00_utils_functions.R; experiments/survival overrides match_types()/exactAllocation().
-
 expit <- function(x){
   exp(x) / (1 + exp(x))
 }
