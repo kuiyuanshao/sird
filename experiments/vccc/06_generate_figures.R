@@ -4,9 +4,9 @@ OUT <- "./simulations/results"; dir.create(OUT, recursive=TRUE, showWarnings=FAL
 
 method_map  <- c(CC="CC", mice="MICE-PMM", rf="MICE-RF", mixgb="MIXGB", tabcsdi="TabCSDI", gain="GAIN", raking="RAKING", sird="SIRD", sird_laplace="SIRD-Laplace")
 mlev <- unname(method_map); face_vec <- ifelse(mlev %in% c("SIRD", "SIRD-Laplace"),"bold","plain")
-design_disp <- c(SRS="SRS",RS="RS",WRS="WRS",ODS_TAIL="ODS-Tail",NEYMAN_ODS="Neyman-ODS",SFS="SFS",NEYMAN_INF="Neyman-IF")
-dlev <- c("SRS","RS","WRS","ODS-Tail","Neyman-ODS","SFS","Neyman-IF")
-design_cols <- c("SRS"="#999999","RS"="#A6CEE3","WRS"="#1F78B4","ODS-Tail"="#B2DF8A","Neyman-ODS"="#33A02C","SFS"="#FDBF6F","Neyman-IF"="#FF7F00")
+design_disp <- c(SRS="SRS",RS="RS",WRS="WRS",ODS_TAIL="ODS-Tail",NEYMAN_ODS="Neyman-Proxy",SFS="SFS",NEYMAN_INF="Neyman-IF")
+dlev <- c("SRS","RS","WRS","ODS-Tail","Neyman-Proxy","SFS","Neyman-IF")
+design_cols <- c("SRS"="#999999","RS"="#A6CEE3","WRS"="#1F78B4","ODS-Tail"="#B2DF8A","Neyman-Proxy"="#33A02C","SFS"="#FDBF6F","Neyman-IF"="#FF7F00")
 model_map <- c(LM="Gaussian", LOGISTIC="Binomial", COX="Cox")
 cov_disp <- c(CD4_COUNT_BSL_sqrt_v="Baseline CD4", VL_COUNT_BSL_LOG_v="Baseline VL", AGE_AT_MED_START_v="Age at ART",
               YEAR_OF_ENROLLMENT="Enrolment yr", SEX="Sex")

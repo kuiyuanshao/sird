@@ -6,7 +6,7 @@ source(file.path(.core, "R", "table_functions.R"))
 RES <- "./simulations/results"; OUT <- file.path(RES, "tables")
 designs <- c("SRS", "RS", "WRS", "SFS", "ODS_TAIL", "NEYMAN_ODS", "NEYMAN_INF")
 design_disp <- c(SRS = "SRS", RS = "RS", WRS = "WRS", SFS = "SFS", ODS_TAIL = "ODS-Tail",
-                 NEYMAN_ODS = "Neyman-ODS", NEYMAN_INF = "Neyman-IF")
+                 NEYMAN_ODS = "Neyman-Proxy", NEYMAN_INF = "Neyman-IF")
 
 raw <- read.csv(file.path(RES, "Summary_Table.csv"), check.names = FALSE)
 raw$Method <- normalise_method(raw$Method)

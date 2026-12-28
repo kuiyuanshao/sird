@@ -22,14 +22,14 @@ mlev <- unname(method_disp[fig_methods])
 face_vec <- ifelse(mlev %in% c("SIRD-Boot", "SIRD-Laplace"), "bold", "plain")
 
 design_disp <- c(
-  SRS = "SRS", NEYMAN_ODS = "Neyman-ODS", NEYMAN_INF = "Neyman-IF",
+  SRS = "SRS", NEYMAN_ODS = "Neyman-Proxy", NEYMAN_INF = "Neyman-IF",
   RS = "RS", WRS = "WRS", SFS = "SFS", ODS_TAIL = "ODS-Tail"
 )
 dlev <- unname(design_disp)
 
 design_cols <- c(
   "SRS"        = "#244C66",
-  "Neyman-ODS" = "#5B85A6",
+  "Neyman-Proxy" = "#5B85A6",
   "Neyman-IF"  = "#2A7B76",
   "RS"         = "#D9A441",
   "WRS"        = "#B87333",

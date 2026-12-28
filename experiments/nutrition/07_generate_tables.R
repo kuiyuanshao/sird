@@ -10,7 +10,7 @@ vars <- c("Intercept", "ln_na_true", "c_age", "c_bmi", "high_chol",
           "usborn", "female", "bkg_pr", "bkg_o", "ln_na_true:c_age")
 designs <- c("SRS", "RS", "WRS", "SFS", "ODS_TAIL", "NEYMAN_ODS", "NEYMAN_INF")
 design_disp <- c(SRS = "SRS", RS = "RS", WRS = "WRS", SFS = "SFS", ODS_TAIL = "ODS-Tail",
-                 NEYMAN_ODS = "Neyman-ODS", NEYMAN_INF = "Neyman-IF")
+                 NEYMAN_ODS = "Neyman-Proxy", NEYMAN_INF = "Neyman-IF")
 # Keep in sync with 05_generate_results.R.
 truth_sbp <- c(Intercept = 126.2498900, ln_na_true = 27.4725275, c_age = 0.4060319,
   c_bmi = 0.1703107, high_chol = 1.6108133, usborn = -0.5636760, female = -8.9318846,

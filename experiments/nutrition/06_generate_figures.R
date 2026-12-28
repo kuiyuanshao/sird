@@ -6,9 +6,9 @@ OUT <- "./simulations/results"; dir.create(OUT, recursive=TRUE, showWarnings=FAL
 fig_methods <- c("CC","MICE-PMM","MICE-RF","MIXGB","TABCSDI","GAIN","RAKING","SIRD","SIRD_LAPLACE")
 method_disp <- c(CC="CC","MICE-PMM"="MICE-PMM","MICE-RF"="MICE-RF",MIXGB="MIXGB",TABCSDI="TabCSDI",GAIN="GAIN",RAKING="RAKING",SIRD="SIRD",SIRD_LAPLACE="SIRD-Laplace")
 mlev <- unname(method_disp[fig_methods]); face_vec <- ifelse(mlev %in% c("SIRD", "SIRD-Laplace"),"bold","plain")
-design_disp <- c(SRS="SRS",RS="RS",WRS="WRS",ODS_TAIL="ODS-Tail",NEYMAN_ODS="Neyman-ODS",SFS="SFS",NEYMAN_INF="Neyman-IF")
-dlev <- c("SRS","RS","WRS","ODS-Tail","Neyman-ODS","SFS","Neyman-IF")
-design_cols <- c("SRS"="#999999","RS"="#A6CEE3","WRS"="#1F78B4","ODS-Tail"="#B2DF8A","Neyman-ODS"="#33A02C","SFS"="#FDBF6F","Neyman-IF"="#FF7F00")
+design_disp <- c(SRS="SRS",RS="RS",WRS="WRS",ODS_TAIL="ODS-Tail",NEYMAN_ODS="Neyman-Proxy",SFS="SFS",NEYMAN_INF="Neyman-IF")
+dlev <- c("SRS","RS","WRS","ODS-Tail","Neyman-Proxy","SFS","Neyman-IF")
+design_cols <- c("SRS"="#999999","RS"="#A6CEE3","WRS"="#1F78B4","ODS-Tail"="#B2DF8A","Neyman-Proxy"="#33A02C","SFS"="#FDBF6F","Neyman-IF"="#FF7F00")
 focal_covs  <- c("ln_na_true","ln_na_true:c_age"); phase1_covs <- c("c_age","c_bmi","high_chol","usborn","female","bkg_pr","bkg_o")
 cov_disp <- c("ln_na_true"="Exposure","ln_na_true:c_age"="Interaction","c_age"="Age","c_bmi"="BMI",
               "high_chol"="High chol.","usborn"="US-born","female"="Female","bkg_pr"="Bkg PR","bkg_o"="Bkg O")
