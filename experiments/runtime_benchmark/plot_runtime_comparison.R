@@ -8,18 +8,16 @@ BENCH_DIR <- "F:/sird/experiments/runtime_benchmark"
 OUT_PDF   <- "F:/sird-tex/figures/runtime_comparison.pdf"
 OUT_PNG   <- file.path(BENCH_DIR, "runtime_comparison_preview.png")
 
-if (.Platform$OS.type == "windows") {
-  try(grDevices::windowsFonts(Times = grDevices::windowsFont("Times New Roman")), silent = TRUE)
-}
+FONT <- "Times New Roman"
 
 sird_df <- read.csv(file.path(BENCH_DIR, "runtime_cpu_cuda_results.csv"), stringsAsFactors = FALSE)
 dl_df   <- read.csv(file.path(BENCH_DIR, "runtime_dl_comparators_results.csv"), stringsAsFactors = FALSE)
 r_df    <- read.csv(file.path(BENCH_DIR, "runtime_r_comparators_results.csv"), stringsAsFactors = FALSE)
 
 setting_labels <- c(
-  nutrition = "bold('(a) Dietary (' * italic('N') * ' = 10,000, ' * italic('d') * ' = 21)')",
-  vccc      = "bold('(b) VCCC (' * italic('N') * ' = 1,518, ' * italic('d') * ' = 38)')",
-  survival  = "bold('(c) Survival (' * italic('N') * ' = 20,000, ' * italic('d') * ' = 119)')"
+  nutrition = "bold('(a) Dietary (' * italic('d') * ' = 21)')",
+  vccc      = "bold('(b) VCCC (' * italic('d') * ' = 38)')",
+  survival  = "bold('(c) Survival (' * italic('d') * ' = 119)')"
 )
 setting_levels <- unname(setting_labels)
 
@@ -37,9 +35,9 @@ get_val <- function(df, cond, col) {
 fmt_sec <- function(x) {
   ifelse(
     !is.finite(x), "",
-    ifelse(x < 10, sprintf("%.1f s", x),
-    ifelse(x >= 1000, paste0(formatC(round(x), format = "d", big.mark = ","), " s"),
-           sprintf("%.0f s", x)))
+    ifelse(x < 10, sprintf("%.1f", x),
+    ifelse(x >= 1000, formatC(round(x), format = "d", big.mark = ","),
+           sprintf("%.0f", x)))
   )
 }
 
@@ -78,7 +76,7 @@ for (s in c("nutrition", "vccc", "survival")) {
     "CUDA GPU"
   )
   if (s == "survival") {
-    add_pair("TabCSDI", NA_real_, NA_real_, "CUDA GPU", base_note = "Omitted", acc_note = "")
+    add_pair("TabCSDI", NA_real_, NA_real_, "CUDA GPU", base_note = "Not run", acc_note = "")
   } else {
     tb_cpu  <- get_val(dl_df, dl_df$setting == s & dl_df$method == "tabcsdi" & dl_df$device == "cpu", "total_s")
     tb_cuda <- get_val(dl_df, dl_df$setting == s & dl_df$method == "tabcsdi" & dl_df$device == "cuda", "total_s")
@@ -127,7 +125,7 @@ df <- bind_rows(rows) %>%
     ymin     = y_center - 0.155,
     ymax     = y_center + 0.155,
     sec_lab  = fmt_sec(sec),
-    lab_x    = ifelse(is.finite(sec), sec * 1.18, NA_real_),
+    lab_x    = ifelse(is.finite(sec), sec * 1.15, NA_real_),
     lab_face = ifelse(method %in% c("SIRD-Boot", "SIRD-Laplace") & slot == "bot", "bold", "plain"),
     lab_col  = ifelse(method %in% c("SIRD-Boot", "SIRD-Laplace") & slot == "bot", "#1D5E59", "#111827")
   )
@@ -135,7 +133,7 @@ df <- bind_rows(rows) %>%
 bars_df <- df %>% filter(is.finite(sec))
 notes_df <- df %>% filter(nzchar(note)) %>%
   mutate(
-    note_y = ifelse(note == "Omitted", y_base, y_center),
+    note_y = ifelse(note == "Not run", y_base, y_center),
     note_x = 1.4
   )
 
@@ -157,15 +155,24 @@ y_face <- ifelse(method_levels %in% c("SIRD-Boot", "SIRD-Laplace"), "bold", "pla
 p <- ggplot() +
   geom_rect(
     data = band_df,
-    aes(xmin = 1, xmax = 110000, ymin = ymin, ymax = ymax),
+    aes(xmin = 1, xmax = 500000, ymin = ymin, ymax = ymax),
     fill = "#EEF4F8", colour = NA
   ) +
   geom_hline(yintercept = div_y, colour = "#ECEFF3", linewidth = 0.3) +
   geom_vline(xintercept = c(60, 3600), linetype = "dotted", colour = "#9CA3AF", linewidth = 0.4) +
   geom_text(
-    data = ref_labs, aes(x = x, y = 7.60, label = lab),
-    family = "Times", fontface = "italic", size = 2.65, colour = "#6B7280",
+    data = ref_labs, aes(x = x, y = 7.76, label = lab),
+    family = FONT, fontface = "italic", size = 2.85, colour = "#6B7280",
     hjust = -0.10, vjust = 1
+  ) +
+  # Hides the reference lines behind the value labels.
+  geom_label(
+    data = bars_df,
+    aes(x = lab_x, y = y_center, label = sec_lab, fontface = lab_face),
+    fill = ifelse(bars_df$y_base <= 2, "#EEF4F8", "white"),
+    colour = NA, text.colour = "transparent", border.colour = NA, linewidth = 0,
+    label.padding = unit(0.6, "pt"), label.r = unit(0, "pt"),
+    hjust = 0, family = FONT, size = 2.85
   ) +
   geom_rect(
     data = bars_df,
@@ -175,58 +182,59 @@ p <- ggplot() +
   geom_text(
     data = bars_df,
     aes(x = lab_x, y = y_center, label = sec_lab, fontface = lab_face, colour = I(lab_col)),
-    hjust = 0, family = "Times", size = 2.60
+    hjust = 0, family = FONT, size = 2.85
   ) +
   geom_text(
     data = notes_df,
     aes(x = note_x, y = note_y, label = note),
-    hjust = 0, family = "Times", fontface = "italic", size = 2.60, colour = "#6B7280"
+    hjust = 0, family = FONT, fontface = "italic", size = 2.85, colour = "#6B7280"
   ) +
   scale_fill_manual(name = NULL, values = bar_pal, drop = FALSE) +
   facet_wrap(~ setting, nrow = 1, labeller = label_parsed) +
   scale_x_log10(
-    limits = c(1, 110000),
+    limits = c(1, 500000),
     breaks = c(1, 10, 100, 1000, 10000),
-    labels = c("1", "10", "100", "1,000", "10,000"),
+    labels = c("1", "", "100", "", "10,000"),
     expand = expansion(mult = c(0, 0.01))
   ) +
   scale_y_continuous(
     breaks = seq_along(method_levels),
     labels = method_levels,
-    limits = c(0.45, 7.68),
+    limits = c(0.45, 7.80),
     expand = expansion(mult = c(0, 0))
   ) +
   labs(
     x = expression("Wall-clock runtime per replicate in seconds (" * log[10] * " scale)"),
     y = NULL
   ) +
-  theme_classic(base_size = 10.5, base_family = "Times") +
+  theme_classic(base_size = 8.5, base_family = FONT) +
   theme(
     panel.grid.minor = element_blank(),
     panel.grid.major.y = element_blank(),
     panel.grid.major.x = element_line(colour = "#E5E7EB", linewidth = 0.35),
     axis.line = element_line(colour = "#374151", linewidth = 0.45),
     axis.ticks = element_line(colour = "#374151", linewidth = 0.4),
-    panel.spacing.x = unit(1.15, "lines"),
+    panel.spacing.x = unit(0.8, "lines"),
     strip.background = element_blank(),
-    strip.text = element_text(colour = "#000000", size = 10.0, hjust = 0, margin = margin(t = 2, b = 6)),
-    axis.text.y = element_text(face = y_face, size = 9.4, colour = "#000000"),
-    axis.text.x = element_text(size = 9.0, colour = "#000000", margin = margin(t = 4)),
-    axis.title.x = element_text(size = 10.0, colour = "#000000", margin = margin(t = 6)),
+    strip.text = element_text(colour = "#000000", size = 9.0, hjust = 0, margin = margin(t = 2, b = 6)),
+    axis.text.y = element_text(face = y_face, size = 8.5, colour = "#000000"),
+    axis.text.x = element_text(size = 8.5, colour = "#000000", margin = margin(t = 4)),
+    axis.title.x = element_text(size = 9.0, colour = "#000000", margin = margin(t = 6)),
     legend.position = "top",
     legend.direction = "horizontal",
-    legend.text = element_text(size = 9.5, colour = "#000000", margin = margin(l = 3, r = 14)),
+    legend.text = element_text(size = 8.5, colour = "#000000", margin = margin(l = 3, r = 14)),
     legend.key.width = unit(1.15, "lines"),
     legend.key.height = unit(0.68, "lines"),
     legend.margin = margin(t = 0, b = 6),
     plot.margin = margin(4, 8, 4, 6)
   )
 
-pdf(OUT_PDF, width = 9.6, height = 4.65, family = "Times")
+# Drawn at the printed text width, so font sizes are final sizes.
+cairo_pdf(OUT_PDF, width = 6.5, height = 3.9, family = FONT)
 print(p)
 dev.off()
 
-png(OUT_PNG, width = 9.6, height = 4.65, units = "in", res = 220, family = "Times")
+png(OUT_PNG, width = 6.5, height = 3.9, units = "in", res = 220, type = "cairo", family = FONT)
 print(p)
 dev.off()
 

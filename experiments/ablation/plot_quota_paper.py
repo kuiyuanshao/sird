@@ -188,7 +188,7 @@ def build_latex_table(tables):
         r"\end{tabular}",
         r"\begin{tablenotes}[flushleft]",
         r"\footnotesize",
-        r"\item Note: $|$Bias$|$ uses the regression-coefficient scale matching Tables~2--4 (log-hazard-ratio for survival Cox models; linear, log-odds, and log-hazard-ratio for VCCC). Bold marks the paper configuration ($k=4{,}096$, $k_C=1{,}024$). In VCCC, fixed-cohort resampling omits full-cohort sampling variance from the empirical standard deviation, so SE ratios exceed one even for \texttt{SIRD-Boot} (Section~5).",
+        r"\item Note: $|$Bias$|$ uses the regression-coefficient scale matching main-article Tables~2--4 (log-hazard-ratio for survival Cox models; linear, log-odds, and log-hazard-ratio for VCCC). Bold marks the paper configuration ($k=4{,}096$, $k_C=1{,}024$). In VCCC, fixed-cohort resampling omits full-cohort sampling variance from the empirical standard deviation, so SE ratios exceed one even for \texttt{SIRD-Boot} (main-article Section~5).",
         r"\end{tablenotes}",
         r"\end{threeparttable}",
         r"\end{table}",
@@ -263,8 +263,9 @@ K_LEVELS = [
     ("16,384", -SUB_STEP, [(0, "K_16384_KC_0000"), (1024, "K_16384_KC_1024"), (2048, "K_16384_KC_2048")]),
 ]
 
-fig, axes = plt.subplots(1, 2, figsize=(9.6, 5.75), sharey=True)
-fig.subplots_adjust(left=0.215, right=0.985, top=0.875, bottom=0.105, wspace=0.14)
+# Drawn at the printed text width, so font sizes are final sizes.
+fig, axes = plt.subplots(1, 2, figsize=(6.5, 5.0), sharey=True)
+fig.subplots_adjust(left=0.275, right=0.985, top=0.875, bottom=0.105, wspace=0.14)
 
 PANELS = [
     dict(
@@ -297,7 +298,7 @@ for p_idx, (ax, spec) in enumerate(zip(axes, PANELS)):
     ax.set_xlim(*spec["xlim"])
     ax.set_ylim(y_min, y_max)
     ax.set_xticks(spec["xticks"])
-    ax.set_xticklabels(spec["xlabels"], fontsize=8.8, color=COL_TEXT)
+    ax.set_xticklabels(spec["xlabels"], fontsize=8.2, color=COL_TEXT)
     ax.set_axisbelow(True)
     ax.xaxis.grid(True, which="major", color=COL_GRID, linewidth=0.55, zorder=0)
     ax.yaxis.grid(False)
@@ -333,8 +334,8 @@ for p_idx, (ax, spec) in enumerate(zip(axes, PANELS)):
             for (kc_val, _), v in zip(kc_items, vals):
                 ax.plot(v, y_row, linestyle="none", **KC_STYLES[kc_val])
 
-    ax.set_title(spec["title"], fontsize=10.0, fontweight="bold", loc="left", pad=12, color=COL_TEXT)
-    ax.set_xlabel(spec["xlabel"], fontsize=9.3, labelpad=6, color=COL_TEXT)
+    ax.set_title(spec["title"], fontsize=9.0, fontweight="bold", loc="left", pad=11, color=COL_TEXT)
+    ax.set_xlabel(spec["xlabel"], fontsize=8.6, labelpad=5, color=COL_TEXT)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.tick_params(axis="x", length=3.0, width=0.65, color="#374151")
@@ -349,21 +350,21 @@ for yc in block_centers:
         y_is_bold.append(k_label == "4,096")
 
 ax0.set_yticks(yticks)
-ax0.set_yticklabels(yticklabels, fontsize=8.2, color=COL_TEXT)
+ax0.set_yticklabels(yticklabels, fontsize=8.0, color=COL_TEXT)
 ax0.tick_params(axis="y", length=0, pad=4)
 for lbl, is_b in zip(ax0.get_yticklabels(), y_is_bold):
     if is_b:
         lbl.set_fontweight("bold")
 
 trans_blend = ax0.get_yaxis_transform()
-ax0.text(-0.056, y_max - 0.15, r"$k$", transform=trans_blend,
+ax0.text(-0.095, y_max - 0.15, r"$k$", transform=trans_blend,
          ha="center", va="bottom", fontsize=9.0, style="italic", color=COL_TEXT)
 
 for idx, (study, short_name, _, _, _) in enumerate(MAIN_BLOCKS):
     yc = block_centers[idx]
     ax0.text(
-        -0.167, yc, short_name, transform=trans_blend,
-        ha="right", va="center", fontsize=8.8, color=COL_TEXT, linespacing=1.08,
+        -0.235, yc, short_name, transform=trans_blend,
+        ha="right", va="center", fontsize=8.2, color=COL_TEXT, linespacing=1.08,
     )
 
 study_spans = [
@@ -373,13 +374,13 @@ study_spans = [
 ]
 for st_name, st_y in study_spans:
     ax0.text(
-        -0.406, st_y, st_name, transform=trans_blend,
-        ha="right", va="center", fontsize=9.4, fontweight="bold", color=COL_TEXT,
+        -0.545, st_y, st_name, transform=trans_blend,
+        ha="right", va="center", fontsize=8.6, fontweight="bold", color=COL_TEXT,
     )
 
 for y_div in study_divs:
     ax0.plot(
-        [-0.560, 0.0], [y_div, y_div],
+        [-0.790, 0.0], [y_div, y_div],
         transform=trans_blend, color=COL_DIV_ST, linewidth=0.75, clip_on=False,
     )
 
@@ -399,16 +400,17 @@ legend_handles = [
 fig.legend(
     handles=legend_handles,
     loc="upper center",
-    bbox_to_anchor=(0.54, 0.985),
+    bbox_to_anchor=(0.51, 0.985),
     ncol=6,
     frameon=False,
-    fontsize=8.6,
+    fontsize=8.2,
     handlelength=1.15,
     handletextpad=0.35,
-    columnspacing=1.35,
+    columnspacing=1.0,
 )
 
 fig.savefig(ROOT / "quota_sensitivity.pdf")
+fig.savefig(r"F:\sird-tex\figures\quota_sensitivity.pdf")
 fig.savefig(ROOT / "quota_sensitivity.png", dpi=240)
 plt.close(fig)
 
