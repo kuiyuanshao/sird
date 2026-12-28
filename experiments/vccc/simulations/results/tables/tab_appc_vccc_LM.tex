@@ -1,0 +1,148 @@
+\begin{landscape}
+\definecolor{rankone}{RGB}{33,113,181}\definecolor{ranktwo}{RGB}{107,174,214}\definecolor{rankthree}{RGB}{198,219,239}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{llrrrrrrrrrr}
+\caption{SIRD and comparator performance across analysis settings.}
+\label{tab:appc_vccc_LM} \\
+\toprule
+Design & Metric & \multicolumn{1}{c}{CC} & \multicolumn{1}{c}{UNVAL} & \multicolumn{1}{c}{MICE-PMM} & \multicolumn{1}{c}{MICE-RF} & \multicolumn{1}{c}{MIXGB} & \multicolumn{1}{c}{TabCSDI} & \multicolumn{1}{c}{GAIN} & \multicolumn{1}{c}{RAKING} & \multicolumn{1}{c}{\textbf{SIRD}} & \multicolumn{1}{c}{\textbf{SIRD-Laplace}} \\
+\midrule \endfirsthead
+\multicolumn{12}{l}{\footnotesize\itshape Table~\ref{tab:appc_vccc_LM} (continued)} \\
+\toprule
+Design & Metric & \multicolumn{1}{c}{CC} & \multicolumn{1}{c}{UNVAL} & \multicolumn{1}{c}{MICE-PMM} & \multicolumn{1}{c}{MICE-RF} & \multicolumn{1}{c}{MIXGB} & \multicolumn{1}{c}{TabCSDI} & \multicolumn{1}{c}{GAIN} & \multicolumn{1}{c}{RAKING} & \multicolumn{1}{c}{\textbf{SIRD}} & \multicolumn{1}{c}{\textbf{SIRD-Laplace}} \\
+\midrule \endhead
+\midrule \multicolumn{12}{r}{\footnotesize\itshape continued on next page} \\
+\endfoot
+\bottomrule \endlastfoot
+\multicolumn{12}{l}{\textbf{Continuous Phase-Two Covariates}} \\
+\addlinespace[2pt]
+\quad \texttt{SRS} & Mean $|$Bias$|$ (\%) & 1.1 & 4.1 & \cellcolor{ranktwo}0.5 & 14.6 & 7.2 & 7.1 & 3.6 & \cellcolor{rankone}0.2 & \cellcolor{rankthree}2.2 & 2.3 \\
+ & Rel.\ RMSE (\%) & 19.1 & 4.1 & 5.0 & 14.9 & 9.0 & 11.0 & 12.8 & \cellcolor{rankone}4.0 & \cellcolor{ranktwo}4.3 & \cellcolor{rankthree}4.5 \\
+ & Emp.\ SE & 0.048 &  & 0.017 & 0.009 & 0.021 & 0.027 & 0.046 & 0.017 & 0.014 & 0.015 \\
+ & Mean SE & 0.052 & 0.023 & 0.030 & 0.028 & 0.031 & 0.031 & 0.026 & 0.029 & 0.027 & 0.028 \\
+ & SE ratio & 1.08 &  & \cellcolor{ranktwo}2.20 & 4.25 & 2.63 & \cellcolor{rankthree}2.60 & \cellcolor{rankone}0.82 & 2.69 & 2.89 & 2.73 \\
+ & Nom.\ Cov. & 0.97 & 1.00 & \cellcolor{ranktwo}1.00 & 0.70 & \cellcolor{rankone}0.98 & 0.50 & \cellcolor{rankthree}0.83 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.95 &  & \cellcolor{rankone}0.95 & 0.02 & 0.47 & 0.35 & \cellcolor{rankthree}0.93 & \cellcolor{ranktwo}0.96 & 0.88 & 0.91 \\
+ & Orc.\ Cov.\ (BC) & 0.97 & 1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{ranktwo}0.99 & \cellcolor{rankone}0.98 & 0.88 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{RS} & Mean $|$Bias$|$ (\%) & 16.4 & 4.1 & \cellcolor{rankthree}1.5 & 11.2 & 4.8 & 2.4 & 1.9 & \cellcolor{ranktwo}0.6 & \cellcolor{rankone}0.2 & \cellcolor{rankone}0.2 \\
+ & Rel.\ RMSE (\%) & 16.4 & 4.1 & 1.7 & 11.2 & 6.0 & 7.5 & 7.4 & \cellcolor{ranktwo}0.6 & \cellcolor{rankone}0.5 & \cellcolor{rankthree}0.9 \\
+ & Emp.\ SE & 0.000 &  & 0.002 & 0.002 & 0.008 & 0.010 & 0.022 & 0.000 & 0.001 & 0.002 \\
+ & Mean SE & 0.091 & 0.023 & 0.024 & 0.025 & 0.030 & 0.027 & 0.025 & 0.052 & 0.024 & 0.024 \\
+ & SE ratio &  &  & 17.98 & 14.42 & \cellcolor{rankthree}5.77 & \cellcolor{ranktwo}5.34 & \cellcolor{rankone}1.48 &  & 25.76 & 11.51 \\
+ & Nom.\ Cov. & 1.00 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankthree}0.68 & \cellcolor{ranktwo}1.00 & 0.63 & \cellcolor{rankone}0.97 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.00 &  & 0.28 & 0.00 & 0.31 & 0.32 & \cellcolor{rankone}0.95 & 0.00 & \cellcolor{rankthree}0.86 & \cellcolor{ranktwo}0.94 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankone}0.98 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{WRS} & Mean $|$Bias$|$ (\%) & 55.1 & 4.1 & \cellcolor{rankone}0.5 & 5.8 & 8.3 & 5.5 & 5.9 & 1.3 & \cellcolor{rankthree}0.9 & \cellcolor{ranktwo}0.6 \\
+ & Rel.\ RMSE (\%) & 56.4 & 4.1 & \cellcolor{rankone}1.1 & 6.3 & 9.0 & 6.7 & 10.1 & 1.8 & \cellcolor{rankthree}1.4 & \cellcolor{ranktwo}1.3 \\
+ & Emp.\ SE & 0.014 &  & 0.003 & 0.003 & 0.012 & 0.013 & 0.023 & 0.003 & 0.002 & 0.003 \\
+ & Mean SE & 0.088 & 0.023 & 0.024 & 0.025 & 0.034 & 0.026 & 0.025 & 0.062 & 0.024 & 0.024 \\
+ & SE ratio & 6.17 &  & 10.98 & 9.78 & \cellcolor{rankthree}4.36 & \cellcolor{ranktwo}3.48 & \cellcolor{rankone}1.31 & 26.78 & 12.00 & 8.22 \\
+ & Nom.\ Cov. & 0.33 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankone}0.98 & \cellcolor{rankthree}0.85 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.08 &  & \cellcolor{rankthree}0.81 & 0.25 & 0.28 & 0.50 & \cellcolor{ranktwo}0.84 & 0.52 & 0.62 & \cellcolor{rankone}0.91 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankone}0.96 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{SFS} & Mean $|$Bias$|$ (\%) & 58.1 & 4.1 & \cellcolor{ranktwo}1.1 & \cellcolor{rankthree}1.5 & 9.5 & 4.1 & 6.5 & 2.1 & \cellcolor{rankone}1.0 & 2.2 \\
+ & Rel.\ RMSE (\%) & 58.1 & 4.1 & \cellcolor{rankone}1.4 & 3.5 & 9.7 & 6.5 & 11.0 & \cellcolor{ranktwo}2.1 & \cellcolor{rankone}1.4 & \cellcolor{rankthree}2.5 \\
+ & Emp.\ SE & 0.000 &  & 0.002 & 0.003 & 0.010 & 0.022 & 0.030 & 0.000 & 0.002 & 0.003 \\
+ & Mean SE & 0.104 & 0.023 & 0.025 & 0.029 & 0.037 & 0.033 & 0.026 & 0.083 & 0.024 & 0.024 \\
+ & SE ratio &  &  & 17.79 & 13.51 & \cellcolor{rankthree}5.57 & \cellcolor{ranktwo}2.99 & \cellcolor{rankone}1.15 &  & 20.01 & 9.07 \\
+ & Nom.\ Cov. & 0.33 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankone}0.96 & \cellcolor{rankthree}0.83 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.00 &  & 0.35 & 0.32 & 0.04 & \cellcolor{ranktwo}0.60 & \cellcolor{rankone}0.91 & 0.00 & 0.32 & \cellcolor{rankthree}0.43 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{ranktwo}0.99 & \cellcolor{rankone}0.95 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{ODS-Tail} & Mean $|$Bias$|$ (\%) & 10.4 & 4.1 & 5.1 & 16.9 & 12.5 & 10.1 & \cellcolor{ranktwo}4.7 & 8.9 & \cellcolor{rankthree}4.8 & \cellcolor{rankone}4.2 \\
+ & Rel.\ RMSE (\%) & 10.4 & 4.1 & \cellcolor{ranktwo}5.2 & 16.9 & 12.7 & 11.8 & 14.9 & 8.9 & \cellcolor{rankone}4.9 & \cellcolor{rankthree}6.2 \\
+ & Emp.\ SE & 0.000 &  & 0.003 & 0.003 & 0.010 & 0.017 & 0.048 & 0.000 & 0.003 & 0.007 \\
+ & Mean SE & 0.057 & 0.023 & 0.028 & 0.026 & 0.033 & 0.028 & 0.027 & 0.098 & 0.028 & 0.027 \\
+ & SE ratio &  &  & 10.87 & 11.37 & 5.03 & \cellcolor{ranktwo}3.49 & \cellcolor{rankone}0.77 &  & 11.30 & \cellcolor{rankthree}4.91 \\
+ & Nom.\ Cov. & 0.67 & 1.00 & \cellcolor{rankthree}1.00 & 0.67 & \cellcolor{ranktwo}0.99 & 0.39 & 0.73 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankone}0.98 \\
+ & Orc.\ Cov.\ (Emp) & 0.00 &  & 0.00 & 0.00 & 0.02 & \cellcolor{rankthree}0.29 & \cellcolor{rankone}0.93 & 0.00 & 0.07 & \cellcolor{ranktwo}0.31 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankone}0.99 & \cellcolor{rankthree}0.85 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{Neyman-ODS} & Mean $|$Bias$|$ (\%) & 3.6 & 4.1 & \cellcolor{ranktwo}0.6 & 14.8 & 7.6 & 8.4 & 4.8 & \cellcolor{rankone}0.1 & \cellcolor{rankthree}2.5 & 2.6 \\
+ & Rel.\ RMSE (\%) & 20.6 & 4.1 & 5.2 & 15.1 & 9.3 & 11.7 & 13.1 & \cellcolor{rankone}4.1 & \cellcolor{ranktwo}4.6 & \cellcolor{rankthree}4.7 \\
+ & Emp.\ SE & 0.048 &  & 0.018 & 0.009 & 0.021 & 0.031 & 0.041 & 0.018 & 0.014 & 0.015 \\
+ & Mean SE & 0.052 & 0.023 & 0.030 & 0.028 & 0.031 & 0.030 & 0.026 & 0.029 & 0.027 & 0.028 \\
+ & SE ratio & 1.07 &  & \cellcolor{ranktwo}2.13 & 4.03 & 2.61 & \cellcolor{rankthree}2.46 & \cellcolor{rankone}0.84 & 2.61 & 2.82 & 2.70 \\
+ & Nom.\ Cov. & 0.95 & 1.00 & \cellcolor{ranktwo}1.00 & 0.69 & \cellcolor{rankone}0.97 & 0.43 & \cellcolor{rankthree}0.83 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.93 &  & \cellcolor{ranktwo}0.94 & 0.03 & 0.44 & 0.36 & \cellcolor{rankthree}0.93 & \cellcolor{rankone}0.95 & 0.87 & 0.89 \\
+ & Orc.\ Cov.\ (BC) & 0.97 & 1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{ranktwo}0.99 & \cellcolor{rankone}0.96 & 0.89 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{Neyman-IF} & Mean $|$Bias$|$ (\%) & 6.1 & 4.1 & \cellcolor{ranktwo}1.0 & 14.8 & 8.1 & 9.9 & 6.0 & \cellcolor{rankone}0.2 & \cellcolor{rankthree}1.2 & 1.7 \\
+ & Rel.\ RMSE (\%) & 23.6 & 4.1 & 5.5 & 15.1 & 9.8 & 12.6 & 14.1 & \cellcolor{rankone}3.8 & \cellcolor{ranktwo}4.3 & \cellcolor{rankthree}4.5 \\
+ & Emp.\ SE & 0.045 &  & 0.019 & 0.009 & 0.021 & 0.027 & 0.044 & 0.017 & 0.014 & 0.016 \\
+ & Mean SE & 0.053 & 0.023 & 0.030 & 0.028 & 0.031 & 0.030 & 0.026 & 0.029 & 0.027 & 0.028 \\
+ & SE ratio & 1.15 &  & \cellcolor{ranktwo}2.07 & 4.10 & 2.61 & \cellcolor{rankthree}2.46 & \cellcolor{rankone}0.80 & 2.76 & 2.84 & 2.61 \\
+ & Nom.\ Cov. & 0.87 & 1.00 & \cellcolor{ranktwo}1.00 & 0.68 & \cellcolor{rankone}0.96 & 0.39 & \cellcolor{rankthree}0.78 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.81 &  & \cellcolor{ranktwo}0.94 & 0.03 & 0.41 & 0.33 & \cellcolor{rankthree}0.91 & \cellcolor{rankone}0.95 & 0.88 & \cellcolor{rankthree}0.91 \\
+ & Orc.\ Cov.\ (BC) & 0.98 & 1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{ranktwo}0.99 & \cellcolor{rankone}0.98 & 0.87 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 \\
+\addlinespace[2pt]
+\multicolumn{12}{l}{\textbf{Binary \& Categorical Phase-One Covariates}} \\
+\addlinespace[2pt]
+\quad \texttt{SRS} & Mean $|$Bias$|$ (\%) & 1.0 & 4.6 & \cellcolor{rankone}0.1 & 10.0 & 8.0 & 18.7 & \cellcolor{ranktwo}1.1 & \cellcolor{rankone}0.0 & \cellcolor{rankthree}1.7 & 2.3 \\
+ & Rel.\ RMSE (\%) & 68.2 & 4.6 & \cellcolor{rankthree}5.7 & 10.2 & 8.8 & 18.8 & 14.8 & 6.1 & \cellcolor{rankone}4.9 & \cellcolor{ranktwo}5.3 \\
+ & Emp.\ SE & 0.514 &  & 0.043 & 0.014 & 0.028 & 0.012 & 0.111 & 0.046 & 0.035 & 0.036 \\
+ & Mean SE & 0.521 & 0.233 & 0.236 & 0.236 & 0.234 & 0.234 & 0.232 & 0.254 & 0.234 & 0.234 \\
+ & SE ratio & 1.01 &  & \cellcolor{ranktwo}5.51 & 16.85 & 8.46 & 19.92 & \cellcolor{rankone}2.09 & \cellcolor{ranktwo}5.51 & 6.74 & \cellcolor{rankthree}6.55 \\
+ & Nom.\ Cov. & 0.95 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.95 &  & \cellcolor{ranktwo}0.96 & 0.00 & 0.39 & 0.00 & \cellcolor{rankone}0.95 & \cellcolor{ranktwo}0.96 & \cellcolor{ranktwo}0.94 & \cellcolor{rankthree}0.92 \\
+ & Orc.\ Cov.\ (BC) & 0.95 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{RS} & Mean $|$Bias$|$ (\%) & 31.3 & 4.6 & 3.0 & 9.3 & 8.1 & 18.3 & \cellcolor{rankone}0.2 & 1.8 & \cellcolor{rankthree}0.9 & \cellcolor{ranktwo}0.4 \\
+ & Rel.\ RMSE (\%) & 31.3 & 4.6 & 3.1 & 9.3 & 8.5 & 18.3 & 10.9 & \cellcolor{rankthree}1.8 & \cellcolor{rankone}1.1 & \cellcolor{ranktwo}1.3 \\
+ & Emp.\ SE & 0.000 &  & 0.008 & 0.006 & 0.018 & 0.007 & 0.082 & 0.000 & 0.005 & 0.009 \\
+ & Mean SE & 0.888 & 0.233 & 0.235 & 0.235 & 0.234 & 0.234 & 0.233 & 0.408 & 0.234 & 0.234 \\
+ & SE ratio &  &  & 31.19 & 42.74 & \cellcolor{ranktwo}12.78 & 34.08 & \cellcolor{rankone}2.84 &  & 45.85 & \cellcolor{rankthree}25.62 \\
+ & Nom.\ Cov. & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.00 &  & 0.17 & 0.00 & 0.09 & 0.00 & \cellcolor{ranktwo}0.97 & 0.00 & \cellcolor{rankthree}0.73 & \cellcolor{rankone}0.94 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{WRS} & Mean $|$Bias$|$ (\%) & 69.8 & 4.6 & \cellcolor{rankthree}1.2 & 7.4 & 4.1 & 15.4 & 4.0 & 3.5 & \cellcolor{rankone}0.1 & \cellcolor{ranktwo}0.3 \\
+ & Rel.\ RMSE (\%) & 71.9 & 4.6 & \cellcolor{rankthree}2.0 & 7.5 & 5.1 & 15.6 & 12.3 & 3.9 & \cellcolor{rankone}1.4 & \cellcolor{ranktwo}1.7 \\
+ & Emp.\ SE & 0.131 &  & 0.012 & 0.008 & 0.023 & 0.018 & 0.088 & 0.013 & 0.011 & 0.013 \\
+ & Mean SE & 0.861 & 0.233 & 0.235 & 0.235 & 0.233 & 0.233 & 0.232 & 0.460 & 0.233 & 0.233 \\
+ & SE ratio & 6.55 &  & 18.91 & 30.02 & \cellcolor{ranktwo}10.02 & \cellcolor{rankthree}12.84 & \cellcolor{rankone}2.64 & 36.77 & 21.65 & 18.19 \\
+ & Nom.\ Cov. & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.02 &  & \cellcolor{ranktwo}0.91 & 0.00 & \cellcolor{rankthree}0.74 & 0.01 & \cellcolor{rankone}0.94 & 0.45 & \cellcolor{rankone}0.94 & \cellcolor{rankone}0.94 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{SFS} & Mean $|$Bias$|$ (\%) & 56.2 & 4.6 & \cellcolor{rankthree}2.9 & 6.9 & 3.0 & 14.0 & 6.3 & 9.1 & \cellcolor{rankone}0.2 & \cellcolor{ranktwo}1.0 \\
+ & Rel.\ RMSE (\%) & 56.2 & 4.6 & \cellcolor{rankthree}3.1 & 7.0 & 4.1 & 14.3 & 14.6 & 9.1 & \cellcolor{rankone}0.6 & \cellcolor{ranktwo}1.6 \\
+ & Emp.\ SE & 0.000 &  & 0.007 & 0.007 & 0.022 & 0.022 & 0.099 & 0.000 & 0.004 & 0.009 \\
+ & Mean SE & 0.883 & 0.233 & 0.234 & 0.235 & 0.233 & 0.233 & 0.233 & 0.465 & 0.233 & 0.233 \\
+ & SE ratio &  &  & 33.67 & 34.35 & \cellcolor{rankthree}10.84 & \cellcolor{ranktwo}10.81 & \cellcolor{rankone}2.35 &  & 59.66 & 25.04 \\
+ & Nom.\ Cov. & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.00 &  & 0.10 & 0.00 & 0.82 & 0.03 & \cellcolor{ranktwo}0.92 & 0.00 & \cellcolor{rankone}0.94 & \cellcolor{rankthree}0.88 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{ODS-Tail} & Mean $|$Bias$|$ (\%) & 74.9 & 4.6 & \cellcolor{ranktwo}1.2 & 14.0 & 10.8 & 19.7 & 4.5 & 1.8 & \cellcolor{rankone}0.8 & \cellcolor{rankthree}1.5 \\
+ & Rel.\ RMSE (\%) & 74.9 & 4.6 & \cellcolor{ranktwo}1.7 & 14.0 & 11.0 & 19.7 & 13.9 & \cellcolor{rankthree}1.8 & \cellcolor{rankone}1.5 & 2.9 \\
+ & Emp.\ SE & 0.000 &  & 0.010 & 0.005 & 0.015 & 0.007 & 0.099 & 0.000 & 0.010 & 0.019 \\
+ & Mean SE & 0.617 & 0.233 & 0.236 & 0.236 & 0.235 & 0.234 & 0.231 & 0.827 & 0.235 & 0.233 \\
+ & SE ratio &  &  & 23.85 & 47.04 & \cellcolor{rankthree}15.66 & 35.08 & \cellcolor{rankone}2.34 &  & 23.71 & \cellcolor{ranktwo}12.52 \\
+ & Nom.\ Cov. & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.00 &  & 0.86 & 0.00 & 0.00 & 0.00 & \cellcolor{rankone}0.94 & 0.00 & \cellcolor{rankthree}0.90 & \cellcolor{ranktwo}0.91 \\
+ & Orc.\ Cov.\ (BC) & 1.00 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{Neyman-ODS} & Mean $|$Bias$|$ (\%) & 2.4 & 4.6 & \cellcolor{ranktwo}0.2 & 10.4 & 8.4 & 19.3 & \cellcolor{rankthree}1.2 & \cellcolor{rankone}0.0 & 1.7 & 2.4 \\
+ & Rel.\ RMSE (\%) & 64.5 & 4.6 & \cellcolor{rankthree}5.7 & 10.6 & 9.3 & 19.4 & 15.0 & 6.1 & \cellcolor{rankone}4.9 & \cellcolor{ranktwo}5.1 \\
+ & Emp.\ SE & 0.486 &  & 0.043 & 0.014 & 0.030 & 0.014 & 0.113 & 0.046 & 0.034 & 0.034 \\
+ & Mean SE & 0.528 & 0.233 & 0.236 & 0.236 & 0.234 & 0.234 & 0.232 & 0.254 & 0.234 & 0.234 \\
+ & SE ratio & 1.09 &  & \cellcolor{rankthree}5.53 & 16.88 & 7.77 & 16.42 & \cellcolor{rankone}2.05 & \cellcolor{ranktwo}5.51 & 6.82 & 6.87 \\
+ & Nom.\ Cov. & 0.96 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.94 &  & \cellcolor{rankone}0.94 & 0.00 & \cellcolor{rankthree}0.44 & 0.00 & \cellcolor{rankone}0.96 & \cellcolor{rankone}0.94 & \cellcolor{rankone}0.94 & \cellcolor{ranktwo}0.92 \\
+ & Orc.\ Cov.\ (BC) & 0.96 & 1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 & \cellcolor{rankone}1.00 \\
+\addlinespace[2pt]
+\quad \texttt{Neyman-IF} & Mean $|$Bias$|$ (\%) & 12.2 & 4.6 & \cellcolor{rankone}0.0 & 10.7 & 9.3 & 19.3 & \cellcolor{rankthree}1.1 & \cellcolor{ranktwo}0.6 & 1.3 & 1.7 \\
+ & Rel.\ RMSE (\%) & 67.9 & 4.6 & \cellcolor{rankthree}5.8 & 10.9 & 10.0 & 19.3 & 15.0 & 6.4 & \cellcolor{rankone}4.7 & \cellcolor{ranktwo}5.2 \\
+ & Emp.\ SE & 0.504 &  & 0.044 & 0.014 & 0.028 & 0.011 & 0.113 & 0.048 & 0.034 & 0.037 \\
+ & Mean SE & 0.542 & 0.233 & 0.237 & 0.236 & 0.234 & 0.234 & 0.232 & 0.255 & 0.234 & 0.234 \\
+ & SE ratio & 1.08 &  & \cellcolor{rankthree}5.43 & 16.78 & 8.29 & 21.72 & \cellcolor{rankone}2.06 & \cellcolor{ranktwo}5.31 & 6.83 & 6.35 \\
+ & Nom.\ Cov. & 0.96 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankone}0.99 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+ & Orc.\ Cov.\ (Emp) & 0.95 &  & \cellcolor{ranktwo}0.96 & 0.00 & \cellcolor{rankthree}0.28 & 0.00 & \cellcolor{ranktwo}0.96 & \cellcolor{rankone}0.95 & \cellcolor{rankone}0.95 & \cellcolor{ranktwo}0.94 \\
+ & Orc.\ Cov.\ (BC) & 0.96 & 1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{rankone}0.99 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 & \cellcolor{ranktwo}1.00 \\
+\addlinespace[2pt]
+\end{longtable}
+\end{landscape}

@@ -1,0 +1,21 @@
+\begin{table}[!htbp]\centering
+\definecolor{rankone}{RGB}{33,113,181}\definecolor{ranktwo}{RGB}{107,174,214}\definecolor{rankthree}{RGB}{198,219,239}
+\caption{SIRD and comparator performance across analysis settings.}
+\label{tab:sird_rank_vccc}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\adjustbox{max width=\linewidth}{%
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{1}{c}{CC} & \multicolumn{1}{c}{UNVAL} & \multicolumn{1}{c}{MICE-PMM} & \multicolumn{1}{c}{MICE-RF} & \multicolumn{1}{c}{MIXGB} & \multicolumn{1}{c}{TabCSDI} & \multicolumn{1}{c}{GAIN} & \multicolumn{1}{c}{RAKING} & \multicolumn{1}{c}{\textbf{SIRD}} & \multicolumn{1}{c}{\textbf{SIRD-Laplace}} \\
+\midrule
+\multicolumn{11}{l}{\textit{Continuous Phase-Two Covariates}} \\[2pt]
+\quad Mean $|$Bias$|$ (\%) & 22.2 & 25.4 & 20.9 & 36.9 & 78.6 & 42.2 & 29.8 & \cellcolor{rankone}5.1 & \cellcolor{rankthree}14.6 & \cellcolor{ranktwo}13.8 \\
+\quad Rel.\ RMSE (\%) & 66.3 & 25.4 & 40.1 & 44.9 & 85.4 & 55.0 & 73.4 & \cellcolor{rankone}23.6 & \cellcolor{ranktwo}25.8 & \cellcolor{rankthree}29.1 \\
+\quad SE ratio & 1.54 & -- & 4.48 & 4.95 & 2.92 & \cellcolor{ranktwo}1.62 & \cellcolor{rankone}0.53 & \cellcolor{rankthree}2.38 & 3.95 & 2.74 \\
+\quad Nom.\ Cov. & 0.84 & 0.71 & 0.73 & 0.65 & 0.69 & 0.52 & 0.58 & \cellcolor{rankone}0.95 & \cellcolor{ranktwo}0.97 & \cellcolor{rankthree}0.98 \\
+\quad Orc.\ Cov.\ (Emp) & 0.47 & -- & 0.49 & 0.25 & 0.20 & 0.40 & \cellcolor{rankone}0.90 & 0.51 & \cellcolor{rankthree}0.58 & \cellcolor{ranktwo}0.73 \\
+\quad Orc.\ Cov.\ (BC) & 0.99 & 1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankthree}1.00 & \cellcolor{rankone}0.96 & 0.71 & \cellcolor{ranktwo}0.99 & \cellcolor{ranktwo}0.99 & \cellcolor{ranktwo}0.99 \\
+\bottomrule
+\end{tabular}}
+\end{table}
